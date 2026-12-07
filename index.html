@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Çavdarlı Otomotiv • Yıkama Operasyonu</title>
+  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V20.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -45,6 +45,184 @@
       .public-view #baysContainer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .public-view #waitingQueueList, .public-view #deliveryAreaList, .public-view #scheduledList { font-size: 1rem; }
     }
+  
+    /* =========================================================
+       PREMIUM DARK UI — V20 VISUAL LAYER ONLY
+       İş mantığı, HTML ID'leri, event handler'lar ve veri akışı korunur.
+       ========================================================= */
+    :root {
+      color-scheme: dark;
+      --app-bg: #0b0e12;
+      --app-surface: #141920;
+      --app-surface-2: #1b232d;
+      --app-border: #2a3542;
+      --app-text: #edf2f7;
+      --app-muted: #9aa8b8;
+      --app-red: #eb0a1e;
+      --app-red-soft: rgba(235,10,30,.14);
+    }
+    html { background: var(--app-bg); }
+    body {
+      background: radial-gradient(ellipse at 50% -18%, #202a36 0%, var(--app-bg) 58%);
+      color: var(--app-text);
+      font-family: 'Inter', sans-serif;
+    }
+    ::selection { background: rgba(235,10,30,.35); color: #fff; }
+    ::-webkit-scrollbar-thumb { background: #3a4654; }
+    ::-webkit-scrollbar-thumb:hover { background: #586779; }
+
+    /* Main chrome */
+    body > header {
+      background: rgba(15,19,25,.96) !important;
+      border-color: #303a47 !important;
+      box-shadow: 0 10px 30px rgba(0,0,0,.24) !important;
+      backdrop-filter: blur(16px);
+    }
+    body > header h1 { letter-spacing: -.025em; }
+    body > nav {
+      background: rgba(18,23,30,.97) !important;
+      border-color: #2a3542 !important;
+      box-shadow: 0 8px 22px rgba(0,0,0,.2) !important;
+      backdrop-filter: blur(14px);
+    }
+    body > nav [data-tab-btn] {
+      border: 1px solid #303b49;
+      background: #1a222c !important;
+      color: #c6d0dc !important;
+      min-height: 40px;
+    }
+    body > nav [data-tab-btn][class*="bg-[#1A1D20]"] {
+      background: linear-gradient(135deg,#e9152a,#b9081a) !important;
+      color: #fff !important;
+      border-color: #f04452 !important;
+      box-shadow: 0 5px 16px rgba(235,10,30,.2);
+    }
+    body > nav [data-tab-btn]:hover { border-color: #657487; }
+    main { color: var(--app-text); }
+    main h2, main h3, main h4 { color: #e8eef5; }
+
+    /* Neutral Tailwind surfaces become layered dark surfaces */
+    .bg-white { background-color: var(--app-surface) !important; }
+    .bg-slate-50, .bg-gray-50 { background-color: #19212b !important; }
+    .bg-slate-100, .bg-gray-100 { background-color: #202a35 !important; }
+    .bg-slate-200, .bg-gray-200 { background-color: #2b3745 !important; }
+    .border-slate-100, .border-gray-100 { border-color: #26313d !important; }
+    .border-slate-200, .border-gray-200, .border-slate-300 { border-color: var(--app-border) !important; }
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #293542 !important; }
+    .text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700,
+    .text-slate-600, .text-gray-900, .text-gray-800, .text-gray-700,
+    .text-gray-600 { color: #e5ebf2 !important; }
+    .text-slate-500, .text-slate-400, .text-gray-500, .text-gray-400 { color: var(--app-muted) !important; }
+    .shadow-xs, .shadow-sm { box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
+
+    /* Operational panels and dynamic cards */
+    main section, main .category-panel > .bg-white,
+    #baysContainer > *, #waitingQueueList > *, #deliveryAreaList > *,
+    #scheduledList > *, #deliveredHistoryList > *, #cancelledHistoryList > * {
+      border-color: var(--app-border) !important;
+    }
+    #baysContainer > * {
+      background: linear-gradient(155deg,#1b242f 0%,#131920 100%) !important;
+      border: 1px solid #344151 !important;
+      border-radius: 18px !important;
+      box-shadow: 0 12px 28px rgba(0,0,0,.22) !important;
+      overflow: hidden;
+    }
+    #waitingQueueList > *, #deliveryAreaList > *, #scheduledList > * {
+      background-color: #151c24 !important;
+    }
+    #advisorFilterBar { background: #141b23 !important; }
+    #tab-queue > .bg-white, #tab-delivery > .bg-white,
+    #tab-scheduled > .bg-white, #tab-summary section {
+      background: linear-gradient(145deg,#171f29,#121820) !important;
+      border: 1px solid var(--app-border) !important;
+      border-radius: 18px !important;
+      box-shadow: 0 12px 28px rgba(0,0,0,.18) !important;
+      overflow: hidden;
+    }
+    #tab-delivery .bg-emerald-50\/60 { background: #172a28 !important; }
+    #tab-delivery .text-emerald-950, #tab-delivery .text-emerald-800 { color: #c5f4e5 !important; }
+    #tab-queue .bg-slate-50 { background: #19212b !important; }
+    #tab-summary .bg-white { background: #171f29 !important; }
+
+    /* Inputs */
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+      background-color: #0e141b !important;
+      color: #edf2f7 !important;
+      border-color: #354252 !important;
+      color-scheme: dark;
+    }
+    input::placeholder, textarea::placeholder { color: #7f8da0 !important; opacity: 1; }
+    input:focus, select:focus, textarea:focus {
+      border-color: #ef3345 !important;
+      box-shadow: 0 0 0 3px rgba(235,10,30,.13) !important;
+      outline: none !important;
+    }
+    option { background: #141b23; color: #edf2f7; }
+
+    /* Buttons: retain their original colors/meaning, improve shape and feedback */
+    button { -webkit-tap-highlight-color: transparent; }
+    main button, header button, #vehicleModal button {
+      border-radius: 10px;
+      transition: filter .16s ease, transform .16s ease, box-shadow .16s ease;
+    }
+    main button:active, header button:active, #vehicleModal button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 2px solid #f04452; outline-offset: 2px; }
+
+    /* Modal surfaces */
+    #vehicleModal > div, #endOfDayModal > div, #plateCameraModal > div {
+      background: #151c25 !important;
+      color: var(--app-text) !important;
+      border-color: #354252 !important;
+      box-shadow: 0 24px 80px rgba(0,0,0,.55) !important;
+    }
+    #vehicleModal form { background: #151c25 !important; }
+    #vehicleModal label { color: #dce5ef !important; }
+
+    /* Public advisor board shares the same dark visual language */
+    #publicNotice { background: #15252d !important; color: #d8f1fa !important; border-color: #31505d !important; }
+
+    /* Mobile-first refinements */
+    @media (max-width: 767px) {
+      body > header > div { padding-left: 12px !important; padding-right: 12px !important; }
+      body > header h1 { font-size: 15px !important; }
+      body > header > div > div:first-child { min-height: 38px !important; }
+      body > header > div > div:nth-child(2) { width: 100%; gap: 6px !important; }
+      body > header > div > div:nth-child(2) button { min-height: 38px; padding: 8px 10px !important; }
+      body > header > div > div:nth-child(2) #cloudStatus { max-width: 100%; }
+      body > header > div > div:nth-child(3) { font-size: 10px !important; gap: 10px !important; }
+      body > nav { position: relative !important; top: auto !important; }
+      body > nav > div { padding: 8px 12px !important; gap: 7px !important; }
+      body > nav [data-tab-btn] { min-height: 42px; padding: 9px 11px !important; font-size: 11px !important; }
+      main { padding: 14px 12px 24px !important; }
+      #tab-bays > div:first-child { align-items: flex-start !important; }
+      #tab-bays > div:first-child > span { font-size: 10px !important; line-height: 1.45; }
+      #baysContainer { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 10px !important; }
+      #baysContainer > * { min-width: 0; border-radius: 15px !important; }
+      #baysContainer > * button { min-height: 38px; padding: 8px 7px !important; font-size: 10px !important; }
+      #tab-queue > .bg-white, #tab-delivery > .bg-white,
+      #tab-scheduled > .bg-white { border-radius: 15px !important; }
+      #waitingQueueList, #deliveryAreaList, #scheduledList { font-size: 12px; }
+      #tab-queue .px-4, #tab-delivery .px-4, #tab-scheduled .px-4 { padding-left: 12px !important; padding-right: 12px !important; }
+      #vehicleModal { padding: 10px !important; align-items: flex-end !important; }
+      #vehicleModal > div { max-height: 92dvh; overflow-y: auto; border-radius: 20px 20px 14px 14px !important; }
+      #vehicleModal form { padding: 14px !important; }
+    }
+    @media (max-width: 380px) {
+      #baysContainer { grid-template-columns: 1fr !important; }
+      body > header > div > div:nth-child(2) { justify-content: stretch !important; }
+      body > header > div > div:nth-child(2) button { flex: 1 1 auto; }
+    }
+    @media (min-width: 768px) {
+      body > nav { top: 134px; }
+    }
+
+    .choice-chip{min-height:42px;padding:9px 10px;border:1px solid #334155;border-radius:12px;background:#111923;color:#dbe4ef;font-size:12px;font-weight:800;letter-spacing:.01em;transition:background .15s,border-color .15s,transform .15s}
+    .choice-chip:active{transform:scale(.98)}
+    .choice-chip.is-selected{background:rgba(235,10,30,.16);border-color:#EB0A1E;color:#fff;box-shadow:inset 0 0 0 1px rgba(235,10,30,.22)}
+    #vehicleModal input,#vehicleModal select{background-color:#101820;color:#e5edf5;border-color:#334155;color-scheme:dark}
+    #vehicleModal input::placeholder{color:#8290a0}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -209,7 +387,7 @@
           <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Yıkama Peronları (4 Peron)</h2>
           <span id="activeBayBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0 / 4 Dolu</span>
         </div>
-        <span class="text-xs font-semibold text-slate-500">Yıkaması biten araç otomatik olarak Teslim Alanı'na aktarılır</span>
+        <span class="text-xs font-semibold text-slate-500">BYD, Toyota ve Lexus teslim alanına; diğer araçlar doğrudan teslim edildi kaydına geçer</span>
       </div>
       <div id="baysContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
     </div>
@@ -261,12 +439,12 @@
         <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 bg-emerald-50/60">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-emerald-950">Teslim Alanı • Yıkamadan Çıkan Araçlar</h2>
-            <p class="text-[11px] text-emerald-800 font-medium">Yıkaması tamamlanan araçlar çıkış sırasına göre burada listelenir • Teslim edilince onaylayın</p>
+            <p class="text-[11px] text-emerald-800 font-medium">Perondan çıkan araçlar burada 2 saat görünür; süre dolunca geçmişe otomatik taşınır</p>
           </div>
-          <span id="deliveryHeaderBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">0 Araç Hazır</span>
+          <div class="flex items-center gap-2"><span id="deliveryHeaderBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">0 Araç Hazır</span><button type="button" onclick="toggleDeliveryArchive()" class="text-xs font-bold px-3 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-900">Teslimat Geçmişini Gör</button></div>
         </div>
 
-        <div id="deliveryAreaList" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
+        <div id="deliveryAreaList" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div><div id="deliveryArchivePanel" class="hidden border-t border-slate-200"><div class="p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2"><strong class="text-xs text-slate-700">Otomatik kaldırılan araçlar</strong><input id="deliveryArchiveSearch" oninput="renderDeliveryArchive()" placeholder="Plaka ara..." class="text-xs border rounded-lg px-3 py-2 w-40"></div><div id="deliveryArchiveList" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto"></div></div>
       </div>
     </div>
 
@@ -318,6 +496,7 @@
           >
             📥 Excel / CSV İndir
           </button>
+          <button type="button" onclick="downloadFullBackup()" class="text-xs font-extrabold px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 transition cursor-pointer">🛡️ Tüm Veriyi Yedekle</button>
           <button
             type="button"
             onclick="toggleDeliveredHistory()"
@@ -335,6 +514,14 @@
         </div>
       </section>
 
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Günlük Operasyon Raporu</h3>
+          <span class="text-[10px] font-semibold text-slate-500">Tamamlanan kayıtlar üzerinden hesaplanır</span>
+        </div>
+        <div id="dailyMetricsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        <p class="mt-3 text-[10px] text-slate-500">Bekleme süreleri yaklaşık değerlerdir; plansız araçlar, mola ve iş yoğunluğu süreyi değiştirebilir.</p>
+      </section>
       <section id="deliveredHistoryPanel" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-extrabold text-slate-800">Bugün Teslim Edilen Araçlar</h3>
@@ -369,43 +556,35 @@
         <!-- Mükerrer Plaka Uyarı Kutusu -->
         <div id="duplicatePlateWarning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold"></div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label id="inputPlateLabel" class="block text-xs font-bold text-slate-700 mb-1">Araç Plakası (Sıfır araçlarda otomatik: PLAKA YOK)</label>
-            <input
-              type="text"
-              id="inputPlate"
-              oninput="handlePlateInputCheck()"
-              placeholder="Örn: 16 ABC 123"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-extrabold uppercase tracking-wider focus:outline-none focus:border-[#EB0A1E]"
-            />
+        <div>
+          <label id="inputPlateLabel" class="block text-xs font-bold text-slate-700 mb-1">Araç Plakası (Sıfır araçlarda otomatik: PLAKA YOK)</label>
+          <div class="flex gap-2">
+            <input type="text" id="inputPlate" oninput="handlePlateInputCheck()" placeholder="Örn: 16 ABC 123" class="min-w-0 flex-1 px-3 py-3 rounded-xl border border-slate-300 text-base font-extrabold uppercase tracking-wider focus:outline-none focus:border-[#EB0A1E]" />
+            <button type="button" onclick="openPlateCamera()" class="shrink-0 px-4 rounded-xl bg-slate-900 text-white text-xs font-bold">📷 Plaka Oku</button>
           </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Servis Danışmanı *</label>
-            <select
-              id="inputAdvisor"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-[#EB0A1E]"
-            ></select>
-            <input type="text" id="inputDamageAdvisor" placeholder="Hasar danışmanının adını yazın" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-[#EB0A1E]" />
-          </div>
+          <p class="mt-1 text-[10px] text-slate-500">Kamerayla okutun; okunamazsa plakayı elle yazabilirsiniz.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Araç Grubu *</label>
-            <select
-              id="inputPriorityCategory"
-              onchange="handleVehicleCategoryChange()"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:border-[#EB0A1E]"
-            >
-              <option value="Lexus">Lexus</option>
-              <option value="Sıfır">Sıfır Araç</option>
-              <option value="Toyota" selected>Toyota</option>
-              <option value="BYD">BYD</option>
-              <option value="Hasar">Hasar</option>
-              <option value="2.El">İkinci El</option>
+            <label class="block text-xs font-bold text-slate-700 mb-2">Araç Grubu *</label>
+            <select id="inputPriorityCategory" onchange="handleVehicleCategoryChange()" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="Toyota" selected>Toyota</option><option value="BYD">BYD</option><option value="Lexus">Lexus</option><option value="Sıfır">Sıfır Araç</option><option value="Hasar">Hasar</option><option value="2.El">İkinci El</option>
             </select>
+            <div id="vehicleCategoryChoices" class="grid grid-cols-3 gap-2" role="group" aria-label="Araç grubu seçimi">
+              <button type="button" class="choice-chip" data-category="Toyota" onclick="selectVehicleCategory('Toyota')">Toyota</button>
+              <button type="button" class="choice-chip" data-category="BYD" onclick="selectVehicleCategory('BYD')">BYD</button>
+              <button type="button" class="choice-chip" data-category="Lexus" onclick="selectVehicleCategory('Lexus')">Lexus</button>
+              <button type="button" class="choice-chip" data-category="Sıfır" onclick="selectVehicleCategory('Sıfır')">Sıfır Araç</button>
+              <button type="button" class="choice-chip" data-category="Hasar" onclick="selectVehicleCategory('Hasar')">Hasar</button>
+              <button type="button" class="choice-chip" data-category="2.El" onclick="selectVehicleCategory('2.El')">İkinci El</button>
+            </div>
+          </div>
+          <div id="advisorField">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Servis Danışmanı *</label>
+            <select id="inputAdvisor" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+            <div id="advisorChoices" class="grid grid-cols-2 gap-2" role="group" aria-label="Servis danışmanı seçimi"></div>
+            <p id="advisorOptionalHint" class="hidden mt-1 text-[10px] text-slate-500">Bu araç grubunda danışman seçimi gerekmiyor.</p>
           </div>
 
           <div>
@@ -422,48 +601,49 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Yıkama Tipi *</label>
-            <select
-              id="inputWashType"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-[#EB0A1E]"
-            >
+            <select id="inputWashType" class="sr-only" tabindex="-1" aria-hidden="true">
               <option value="İç + Dış">İç + Dış</option>
               <option value="Dış Yıkama">Dış Yıkama</option>
               <option value="İç Süpürme">İç Süpürme</option>
             </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Hedef Teslim Tarihi &amp; Saati <span class="text-slate-400 font-medium">(İsteğe Bağlı)</span></label>
-            <p class="text-[10px] text-slate-500 mb-1">Saat girmezseniz araç normal yıkama sırasına alınır. Teslim saati kapasitesini etkilemez.</p>
-            <div class="flex gap-1.5">
-              <input
-                type="date"
-                id="inputTargetDate"
-                onchange="handleTargetDateChange()"
-                class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#EB0A1E]"
-              />
-              <input
-                type="time"
-                id="inputTargetTime"
-                onchange="checkTargetTimeCapacity()"
-                class="w-1/2 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#EB0A1E]"
-              />
+            <div id="washTypeChoices" class="grid grid-cols-3 gap-2" role="group" aria-label="Yıkama tipi seçimi">
+              <button type="button" class="choice-chip" data-wash-type="İç + Dış" onclick="selectWashType('İç + Dış')">İç + Dış</button>
+              <button type="button" class="choice-chip" data-wash-type="Dış Yıkama" onclick="selectWashType('Dış Yıkama')">Dış Yıkama</button>
+              <button type="button" class="choice-chip" data-wash-type="İç Süpürme" onclick="selectWashType('İç Süpürme')">İç Süpürme</button>
             </div>
           </div>
+
+
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="grid grid-cols-1 gap-3.5">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Araç Kabul Tarihi / Saati</label>
-            <div class="flex gap-1.5"><input type="datetime-local" id="inputAcceptedAt" class="min-w-0 flex-1 px-2 py-2 rounded-xl border border-slate-300 text-xs" /><button type="button" onclick="setDateTimeNow('inputAcceptedAt')" class="px-2 rounded-lg bg-slate-100 text-[11px] font-bold">Şimdi</button></div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Teslim Tarihi / Saati <span class="text-slate-400 font-medium">(İsteğe Bağlı)</span></label>
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_76px] gap-2">
+              <input type="date" id="inputTargetDate" onchange="handleTargetDateChange()" class="min-w-0 w-full px-2 py-2.5 rounded-xl border border-slate-300 text-xs" />
+              <input type="text" id="inputTargetTime" inputmode="numeric" maxlength="5" placeholder="SS:DD" title="Saati 0930 şeklinde de yazabilirsiniz" oninput="formatTimeEntry(this); checkTargetTimeCapacity(false)" onchange="checkTargetTimeCapacity()" class="min-w-0 w-full px-2 py-2.5 rounded-xl border border-slate-300 text-xs text-center" />
+              <button type="button" onclick="setTargetDateTimeNow()" class="rounded-xl bg-slate-800 text-white text-xs font-bold">Şimdi</button>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">İsteğe bağlıdır; boş bırakabilirsiniz.</p>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Yıkama Sırasına Giriş Tarihi / Saati</label>
-            <div class="flex gap-1.5"><input type="datetime-local" id="inputWashQueueAt" class="min-w-0 flex-1 px-2 py-2 rounded-xl border border-slate-300 text-xs" /><button type="button" onclick="setDateTimeNow('inputWashQueueAt')" class="px-2 rounded-lg bg-slate-100 text-[11px] font-bold">Şimdi</button></div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Yıkama Sırasına Geliş</label>
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_76px] gap-2">
+              <input type="date" id="inputWashQueueDate" class="min-w-0 w-full px-2 py-2.5 rounded-xl border border-slate-300 text-xs" />
+              <input type="text" id="inputWashQueueTime" inputmode="numeric" maxlength="5" placeholder="SS:DD" title="Saati 0930 şeklinde de yazabilirsiniz" oninput="formatTimeEntry(this)" class="min-w-0 w-full px-2 py-2.5 rounded-xl border border-slate-300 text-xs text-center" />
+              <button type="button" onclick="setDateTimeNow('queue')" class="rounded-xl bg-slate-800 text-white text-xs font-bold">Şimdi</button>
+            </div>
           </div>
-          <div class="hidden">
-            <label class="block text-xs font-bold text-slate-700 mb-1">Teslim Tarihi / Saati</label>
-            <div class="flex gap-1.5"><input type="datetime-local" id="inputDeliveredAt" class="min-w-0 flex-1 px-2 py-2 rounded-xl border border-slate-300 text-xs" /><button type="button" onclick="setDateTimeNow('inputDeliveredAt')" class="px-2 rounded-lg bg-slate-100 text-[11px] font-bold">Şimdi</button></div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Plazaya Geliş</label>
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_76px] gap-2">
+              <input type="date" id="inputAcceptedDate" class="min-w-0 w-full px-2 py-2.5 rounded-xl border border-slate-300 text-xs" />
+              <input type="text" id="inputAcceptedTime" inputmode="numeric" maxlength="5" placeholder="SS:DD" title="Saati 0930 şeklinde de yazabilirsiniz" oninput="formatTimeEntry(this)" class="min-w-0 w-full px-2 py-2.5 rounded-xl border border-slate-300 text-xs text-center" />
+              <button type="button" onclick="setDateTimeNow('accepted')" class="rounded-xl bg-slate-800 text-white text-xs font-bold">Şimdi</button>
+            </div>
+          </div>
+          <div class="hidden" aria-hidden="true">
+            <input type="date" id="inputDeliveredDate" /><input type="text" id="inputDeliveredTime" />
           </div>
         </div>
 
@@ -503,6 +683,17 @@
           <button type="button" onclick="confirmStartNewDay()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#EB0A1E] hover:bg-red-700 text-white cursor-pointer">Sıfırla ve Yeni Güne Başla</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Plaka kamera okuyucu -->
+  <div id="plateCameraModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/90 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-4 space-y-3">
+      <div class="flex items-center justify-between"><strong class="text-sm">Plakayı kameraya gösterin</strong><button type="button" onclick="closePlateCamera()" class="px-3 py-1 rounded-lg bg-slate-100">Kapat</button></div>
+      <video id="plateCameraVideo" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover"></video>
+      <p class="text-xs text-slate-500">Plakayı çerçevenin ortasına alın. Okuma sonucu kontrol edilip forma aktarılır.</p>
+      <button id="plateCaptureButton" type="button" onclick="captureAndReadPlate()" class="w-full rounded-xl bg-[#EB0A1E] py-3 text-sm font-bold text-white">Plakayı Oku</button>
+      <p id="plateOcrStatus" class="text-xs text-center text-slate-600"></p>
     </div>
   </div>
 
@@ -554,15 +745,96 @@
       return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 16);
     }
 
-    function setDateTimeNow(inputId) {
-      const input = document.getElementById(inputId);
-      if (input) input.value = getCurrentDateTimeLocal();
+    function formatTimeEntry(input) {
+      const digits = String(input.value || '').replace(/\D/g, '').slice(0, 4);
+      input.value = digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+    }
+
+    function isValidTimeEntry(value) {
+      if (!value) return true;
+      const m = String(value).match(/^(\d{2}):(\d{2})$/);
+      return Boolean(m && Number(m[1]) <= 23 && Number(m[2]) <= 59);
+    }
+
+    function getDateTimeEntry(prefix) {
+      const date = document.getElementById(`input${prefix}Date`).value;
+      const time = document.getElementById(`input${prefix}Time`).value.trim();
+      if (!date || !time) return '';
+      return `${date}T${time}`;
+    }
+
+    function setDateTimeEntry(prefix, value) {
+      const dateEl = document.getElementById(`input${prefix}Date`);
+      const timeEl = document.getElementById(`input${prefix}Time`);
+      if (!dateEl || !timeEl) return;
+      const parts = String(value || '').split('T');
+      dateEl.value = parts[0] || '';
+      timeEl.value = (parts[1] || '').slice(0, 5);
+    }
+
+    function setDateTimeNow(which) {
+      const value = getCurrentDateTimeLocal();
+      const prefix = which === 'accepted' ? 'Accepted' : (which === 'queue' ? 'WashQueue' : 'Delivered');
+      setDateTimeEntry(prefix, value);
+    }
+
+    function setTargetDateTimeNow() {
+      const now = new Date();
+      document.getElementById('inputTargetDate').value = getTodayISO();
+      document.getElementById('inputTargetTime').value = getCurrentTimeHHMM();
+      checkTargetTimeCapacity(false);
     }
 
     function formatDateTimeForDisplay(value) {
       if (!value) return '-';
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    // Araç işlem zaman çizelgesi: her durum değişikliği ayrı ve değiştirilmeyen bir kayıt olarak saklanır.
+    function recordVehicleEvent(car, type, at = getCurrentDateTimeLocal()) {
+      if (!car) return;
+      if (!Array.isArray(car.events)) car.events = [];
+      car.events.push({ type, at });
+    }
+
+    function getWaitingMinutes(car) {
+      const startValue = car && (car.washQueueAt || car.acceptedAt || car.createdAt);
+      if (!startValue) return 0;
+      const start = new Date(startValue).getTime();
+      if (!Number.isFinite(start)) return 0;
+      return Math.max(0, Math.floor((Date.now() - start) / 60000));
+    }
+
+    const WAITING_ALERT_MINUTES = 30;
+
+    function getWaitingAlertBadge(car) {
+      const minutes = getWaitingMinutes(car);
+      if (minutes < WAITING_ALERT_MINUTES) return '';
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-600 text-white animate-pulse">⚠ ${minutes} dk bekliyor</span>`;
+    }
+
+    function getPublicStatusMap(sourceState) {
+      const map = new Map();
+      const add = (car, status) => { if (car && car.id) map.set(String(car.id), { plate: car.plate || 'Araç', status }); };
+      (sourceState?.waitingQueue || []).forEach(car => add(car, 'Bekliyor'));
+      (sourceState?.bays || []).forEach(bay => add(bay?.vehicle, `${bay.name || 'Peron'} • Yıkamada`));
+      (sourceState?.deliveryAreaVehicles || []).forEach(car => add(car, 'Yıkama tamamlandı • Teslim alanında'));
+      (sourceState?.completedVehicles || []).forEach(car => add(car, 'Teslim edildi'));
+      (sourceState?.scheduledVehicles || []).forEach(car => add(car, 'Planlandı'));
+      return map;
+    }
+
+    function notifyPublicBoardChanges(previousState, nextState) {
+      const before = getPublicStatusMap(previousState);
+      const after = getPublicStatusMap(nextState);
+      const messages = [];
+      for (const [id, current] of after.entries()) {
+        const previous = before.get(id);
+        if (!previous) messages.push(`${current.plate}: Yeni araç eklendi`);
+        else if (previous.status !== current.status) messages.push(`${current.plate}: ${current.status}`);
+      }
+      if (messages.length) showToast(messages.slice(0, 3).join(' • '), 'info');
     }
 
     function escapeHtml(str) {
@@ -665,6 +937,7 @@
         ],
         waitingQueue: [],
         deliveryAreaVehicles: [],
+        deliveryArchive: [],
         scheduledVehicles: [],
         cancelledVehicles: [],
         completedHistory: [],
@@ -700,6 +973,8 @@
         if (!parsed || !Array.isArray(parsed.bays)) return createInitialState();
         if (!Array.isArray(parsed.waitingQueue)) parsed.waitingQueue = [];
         if (!Array.isArray(parsed.deliveryAreaVehicles)) parsed.deliveryAreaVehicles = [];
+        if (!Array.isArray(parsed.deliveryArchive)) parsed.deliveryArchive = [];
+        parsed.deliveryAreaVehicles.forEach(car => { if (car && !car.deliveryAreaEnteredAt) car.deliveryAreaEnteredAt = car.washCompletedAt || car.washedAt || new Date().toISOString(); });
         if (!Array.isArray(parsed.scheduledVehicles)) parsed.scheduledVehicles = [];
         if (!Array.isArray(parsed.completedVehicles)) parsed.completedVehicles = [];
         if (!Array.isArray(parsed.cancelledVehicles)) parsed.cancelledVehicles = [];
@@ -753,8 +1028,16 @@
     }
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* local cache unavailable */ }
+      let localSaved = false;
+      try {
+        const previousSnapshot = localStorage.getItem(STORAGE_KEY);
+        if (previousSnapshot) localStorage.setItem(STORAGE_KEY + '_previous_backup', previousSnapshot);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localSaved = true;
+      } catch (e) { console.warn('Yerel kayıt yapılamadı:', e); }
       if (!IS_PUBLIC_VIEW && cloudReady && cloudUser) scheduleCloudSave();
+      else if (!IS_PUBLIC_VIEW && localSaved && navigator.onLine) setCloudStatus('Yerel kayıt • bulut için yönetici girişi gerekli', 'neutral');
+      else if (!IS_PUBLIC_VIEW && !navigator.onLine) setCloudStatus('Çevrimdışı • yalnızca bu cihazda kayıt', 'bad');
     }
 
     // Supabase yapılandırması: yalnızca publishable anahtar tarayıcıda bulunur.
@@ -807,6 +1090,7 @@
       empty.bays = empty.bays.map(b => ({ ...b, vehicle: null }));
       empty.waitingQueue = [];
       empty.deliveryAreaVehicles = [];
+      empty.deliveryArchive = [];
       empty.scheduledVehicles = [];
       empty.completedVehicles = [];
       empty.cancelledVehicles = [];
@@ -826,13 +1110,17 @@
 
     async function pushCloudState() {
       if (!supabaseClient || !cloudUser || IS_PUBLIC_VIEW || applyingRemoteState) return;
-      const { error } = await supabaseClient.from('app_state').upsert({
-        id: 1, state: state, updated_at: new Date().toISOString(), updated_by: cloudUser.id
-      }, { onConflict: 'id' });
-      if (error) {
-        setCloudStatus('Senkronizasyon hatası', 'bad');
-        console.error('Supabase kayıt hatası:', error.message);
-      } else setCloudStatus('Canlı senkronize', 'ok');
+      try {
+        const { error } = await supabaseClient.from('app_state').upsert({
+          id: 1, state: state, updated_at: new Date().toISOString(), updated_by: cloudUser.id
+        }, { onConflict: 'id' });
+        if (error) throw error;
+        setCloudStatus(`Buluta kaydedildi • ${new Date().toLocaleTimeString('tr-TR', {hour12:false})}`, 'ok');
+      } catch (error) {
+        setCloudStatus('Bulut kaydı başarısız • yedek alın', 'bad');
+        console.error('Supabase kayıt hatası:', error.message || error);
+        showToast('Bulut kaydı başarısız. Veriyi JSON olarak yedekleyin.', 'warning');
+      }
     }
 
     async function pullCloudState() {
@@ -856,8 +1144,11 @@
       cloudChannel = supabaseClient.channel('cavdarli-yikama-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.1' }, payload => {
           if (payload.new && payload.new.state) {
+            const previousPublicState = state;
+            const nextPublicState = payload.new.state;
+            notifyPublicBoardChanges(previousPublicState, nextPublicState);
             applyingRemoteState = true;
-            state = payload.new.state;
+            state = nextPublicState;
             const removedDemoVehicles = removeDemoVehiclesFromState(state);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
             renderAll();
@@ -1005,7 +1296,7 @@
       if (data.session) {
         await activateAdminCloud();
       } else {
-        setCloudStatus('Giriş bekleniyor');
+        setCloudStatus('Yerel mod • yönetici girişi gerekli', 'neutral');
       }
     }
 
@@ -1568,6 +1859,7 @@
         washQueueAt: getCurrentDateTimeLocal(),
         washStartedAt: getCurrentDateTimeLocal(),
         enteredBayAt: Date.now(),
+        events: [{ type: 'wash_started', at: getCurrentDateTimeLocal() }],
         walkIn: true,
         unscheduledWash: true,
         unscheduledReason: 'Listede bulunmadığı için sonradan doğrudan perona alındı'
@@ -1658,6 +1950,8 @@
                   Danışman: <strong class="text-slate-800">${escapeHtml(car.advisor || '-')}</strong>
                   ${car.model ? ` • <span class="text-slate-500">${escapeHtml(car.model)}</span>` : ''}
                   ${car.acceptedAt ? `<div class="mt-1 text-[10px] text-slate-500">Kabul: ${escapeHtml(formatDateTimeForDisplay(car.acceptedAt))}</div>` : ''}
+                  ${car.washQueueAt ? `<div class="mt-0.5 text-[10px] font-semibold text-indigo-700">Yıkama sırasına giriş: ${escapeHtml(formatDateTimeForDisplay(car.washQueueAt))}</div>` : '<div class="mt-0.5 text-[10px] text-slate-400">Yıkama sırasına giriş: Kayıt yok</div>'}
+                  ${(car.targetDate || car.targetTime) ? `<div class="mt-0.5 text-[10px] font-semibold text-emerald-700">Hedef teslim: ${escapeHtml([car.targetDate || '', car.targetTime || 'Saat belirtilmedi'].filter(Boolean).join(' • '))}</div>` : '<div class="mt-0.5 text-[10px] text-slate-400">Hedef teslim: Belirtilmedi</div>'}
                 </div>
 
                 <div class="mt-1.5 flex items-center gap-1 flex-wrap">
@@ -1700,13 +1994,50 @@
                   onclick="completeBayWash(${bay.slotId})"
                   class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
                 >
-                  Yıkamayı Tamamla → Teslim Alanı
+                  ${isDeliveryAreaVehicle(car) ? 'Yıkamayı Tamamla → Teslim Alanı' : 'Yıkamayı Tamamla → Teslim Edildi'}
                 </button>
               </div>
             </div>
           `;
         })
         .join('');
+    }
+
+    // Tahmini işlem süreleri: İç+Dış 30 dk, Dış 20 dk, İç Süpürme 15 dk.
+    function getEstimatedWashMinutes(car) {
+      const type = String(car?.washType || 'İç + Dış').toLocaleLowerCase('tr-TR');
+      if (type.includes('dış')) return 20;
+      if (type.includes('süpür')) return 15;
+      return 30;
+    }
+
+    function getEstimatedStartWaitMinutes(targetCar) {
+      const lanes = (state.bays || []).map(b => {
+        if (!b.vehicle) return 0;
+        const elapsed = b.vehicle.enteredBayAt ? Math.max(0, (Date.now() - Number(b.vehicle.enteredBayAt)) / 60000) : 0;
+        return Math.max(0, getEstimatedWashMinutes(b.vehicle) - elapsed);
+      });
+      while (lanes.length < 4) lanes.push(0);
+      for (const car of state.waitingQueue) {
+        if (car.id === targetCar.id) break;
+        let idx = 0;
+        for (let i = 1; i < lanes.length; i++) if (lanes[i] < lanes[idx]) idx = i;
+        lanes[idx] += getEstimatedWashMinutes(car);
+      }
+      return Math.max(0, Math.round(Math.min(...lanes)));
+    }
+
+    function getQueuePriorityExplanation(car, index) {
+      const category = normalizePriorityCategory(car.priorityCategory, car);
+      if (isUrgentCar(car)) return 'Hemen yıkama talebi nedeniyle öne alındı';
+      if (car.waitingAtPlaza) return 'Plazada beklediği için öncelik kazandı';
+      if (category === 'Lexus') return 'Lexus öncelik grubunda';
+      if (isExpressCar(car)) return 'Ekspres yıkama önceliğinde';
+      if (category === 'Sıfır') return 'Sıfır araç öncelik grubunda';
+      if (category === 'Toyota' || category === 'BYD') return `${category} öncelik grubunda`;
+      if (category === 'Hasar') return 'Hasar araçları grubunda';
+      if (category === '2.El') return 'İkinci el araçlar grubunda';
+      return index === 0 ? 'Sıradaki ilk araç' : 'Öncelik ve geliş sırasına göre';
     }
 
     function renderQueue() {
@@ -1721,10 +2052,11 @@
         advisorCounts[adv] = 0;
       });
       state.waitingQueue.forEach((c) => {
-        advisorCounts[c.advisor] = (advisorCounts[c.advisor] || 0) + 1;
+        if (c.advisor) advisorCounts[c.advisor] = (advisorCounts[c.advisor] || 0) + 1;
       });
 
       const allAdvisors = Object.keys(advisorCounts);
+      if (state.selectedAdvisorFilter !== 'ALL' && !allAdvisors.includes(state.selectedAdvisorFilter)) state.selectedAdvisorFilter = 'ALL';
       filterBar.innerHTML = `
         <button
           type="button"
@@ -1768,20 +2100,40 @@
       `;
 
       const listContainer = document.getElementById('waitingQueueList');
+      // Mobilde işlem butonları yatay kaydırıldığında, liste yeniden çizilse bile
+      // her aracın kendi kaydırma konumunu koru.
+      const queueActionScrollPositions = new Map(
+        Array.from(listContainer.querySelectorAll('[data-queue-actions]')).map((el) => [el.getAttribute('data-queue-actions'), el.scrollLeft])
+      );
       const filteredList =
         state.selectedAdvisorFilter === 'ALL'
           ? state.waitingQueue
           : state.waitingQueue.filter((c) => c.advisor === state.selectedAdvisorFilter);
       const unscheduledBayCars = state.bays.map(b => ({ bayName: b.name, car: b.vehicle })).filter(x => x.car && x.car.walkIn);
-      const unscheduledNotice = unscheduledBayCars.length ? `
-        <div class="mx-3 mt-3 p-3 rounded-xl bg-violet-50 border border-violet-200 text-violet-900">
-          <div class="text-xs font-black">⚠️ PLANSIZ YIKAMA BİLGİLENDİRMESİ</div>
-          <div class="mt-1 text-xs font-semibold">Sırada bekleyen araçların önüne, önceden listede bulunmayan ${unscheduledBayCars.length} araç sonradan ve doğrudan yıkamaya alınmıştır. Bu nedenle sıra ilerleyişi ve tahmini bekleme süresi uzayabilir.</div>
-          <div class="mt-1 text-[11px]">${unscheduledBayCars.map(x => `${escapeHtml(x.car.plate)} (${escapeHtml(x.bayName)})`).join(' • ')}</div>
+      const urgentQueueCars = state.waitingQueue.filter(c => isUrgentCar(c));
+      const overdueWaitingCars = state.waitingQueue.filter(c => getWaitingMinutes(c) >= WAITING_ALERT_MINUTES);
+      const waitingAlertNotice = overdueWaitingCars.length ? `
+        <div class="mx-3 mt-3 p-3 rounded-xl bg-red-50 border border-red-300 text-red-900">
+          <div class="text-xs font-black">⚠️ UZUN SÜREDİR BEKLEYEN ARAÇLAR</div>
+          <div class="mt-1 text-xs font-semibold">${overdueWaitingCars.length} araç ${WAITING_ALERT_MINUTES} dakikayı aşan süredir sırada bekliyor.</div>
+          <div class="mt-1 text-[11px] font-bold">${overdueWaitingCars.map(c => `${escapeHtml(c.plate)} (${getWaitingMinutes(c)} dk)`).join(' • ')}</div>
         </div>` : '';
+      const unscheduledNotice = [
+        unscheduledBayCars.length ? `
+          <div class="mx-3 mt-3 p-3 rounded-xl bg-violet-50 border border-violet-200 text-violet-900">
+            <div class="text-xs font-black">⚠️ PLANSIZ YIKAMA BİLGİLENDİRMESİ</div>
+            <div class="mt-1 text-xs font-semibold">Önceden listede bulunmayan ${unscheduledBayCars.length} araç doğrudan perona alınmıştır. Bu durum sıranın ilerleyişini ve tahmini bekleme sürelerini uzatabilir.</div>
+            <div class="mt-1 text-[11px]">${unscheduledBayCars.map(x => `${escapeHtml(x.car.plate)} (${escapeHtml(x.bayName)})`).join(' • ')}</div>
+          </div>` : '',
+        urgentQueueCars.length ? `
+          <div class="mx-3 mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900">
+            <div class="text-xs font-black">🚨 ÖNCELİK SIRASI GÜNCELLENDİ</div>
+            <div class="mt-1 text-xs font-semibold">${urgentQueueCars.length} araç “Hemen Yıkansın” olarak işaretlendiği için normal öncelik grubunun önüne geçti. Bu nedenle diğer araçların tahmini bekleme süresi değişebilir.</div>
+          </div>` : ''
+      ].join('');
 
       if (filteredList.length === 0) {
-        listContainer.innerHTML = unscheduledNotice + `
+        listContainer.innerHTML = waitingAlertNotice + unscheduledNotice + `
           <div class="p-8 text-center text-xs font-medium text-slate-400">
             Gösterilecek bekleyen araç bulunmuyor.
           </div>
@@ -1791,7 +2143,7 @@
 
       const hasEmptyBay = state.bays.some((b) => !b.vehicle);
 
-      listContainer.innerHTML = unscheduledNotice + filteredList
+      listContainer.innerHTML = waitingAlertNotice + unscheduledNotice + filteredList
         .map((car) => {
           const realIndex = state.waitingQueue.findIndex((item) => item.id === car.id);
           const isFirst = realIndex === 0;
@@ -1808,6 +2160,8 @@
                     ${realIndex + 1}. SIRA
                   </span>
                   <span class="text-sm font-black text-slate-900 tracking-tight">${escapeHtml(car.plate)}</span>
+                  ${car.washStartedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800">Başladı: ${escapeHtml(formatDateTimeForDisplay(car.washStartedAt))}</span>` : ''}
+                  ${getWaitingAlertBadge(car)}
                   ${getPriorityCategoryBadge(car)}
                   ${car.carryoverPriority ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-violet-100 text-violet-800 border border-violet-200">DÜNDEN DEVİR</span>' : ''}
                   ${isUrgent && normalizePriorityCategory(car.priorityCategory, car) !== 'Hemen Yıkansın' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white">HEMEN YIKANSIN</span>' : ''}
@@ -1824,10 +2178,14 @@
                   ${car.acceptedAt ? `<span>• Kabul: ${escapeHtml(formatDateTimeForDisplay(car.acceptedAt))}</span>` : ''}
                   ${car.washQueueAt ? `<span>• Sıra: ${escapeHtml(formatDateTimeForDisplay(car.washQueueAt))}</span>` : ''}
                 </div>
+                <div class="flex items-center gap-2 flex-wrap mt-1">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-sky-50 text-sky-800 border border-sky-200">⏳ Tahmini perona giriş: ~${getEstimatedStartWaitMinutes(car)} dk</span>
+                  <span class="text-[10px] text-slate-500">${escapeHtml(getQueuePriorityExplanation(car, realIndex))}</span>
+                </div>
                 ${getLastWashBadge(car.plate)}
               </div>
 
-              <div class="flex items-center gap-1 flex-nowrap overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
+              <div data-queue-actions="${escapeHtml(car.id)}" class="flex items-center gap-1 flex-nowrap overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
                 <button
                   type="button"
                   onclick="nudgeQueueCar('${escapeHtml(car.id)}', 'up')"
@@ -1925,6 +2283,12 @@
           `;
         })
         .join('');
+
+      // Yeni DOM oluşturulduktan sonra her satırın yatay kaydırma konumunu geri yükle.
+      listContainer.querySelectorAll('[data-queue-actions]').forEach((el) => {
+        const previousScrollLeft = queueActionScrollPositions.get(el.getAttribute('data-queue-actions'));
+        if (previousScrollLeft !== undefined) el.scrollLeft = previousScrollLeft;
+      });
     }
 
     function renderDeliveryArea() {
@@ -1965,7 +2329,9 @@
                   ${car.carryoverPriority ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-violet-100 text-violet-800 border border-violet-200">DÜNDEN DEVİR</span>' : ''}
                   ${isUrgent ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white">ACİL</span>' : ''}
                   ${car.waitingAtPlaza ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-700 text-white">PLAZADA BEKLİYOR</span>' : ''}
-                  ${car.washedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">Yıkama Çıkışı: ${escapeHtml(car.washedAt)}</span>` : ''}
+                  ${car.washStartedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800">Başlangıç: ${escapeHtml(formatDateTimeForDisplay(car.washStartedAt))}</span>` : ''}
+                  ${car.washCompletedAt || car.washedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">Yıkama Bitiş: ${escapeHtml(formatDateTimeForDisplay(car.washCompletedAt || car.washedAt))}</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-900">Teslim alanına giriş: ${escapeHtml(formatDateTimeForDisplay(car.deliveryAreaEnteredAt || car.washCompletedAt || car.washedAt))}</span>
                 </div>
 
                 <div class="flex items-center gap-2 text-xs text-slate-600 font-medium flex-wrap">
@@ -1978,14 +2344,6 @@
               </div>
 
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onclick="markDeliveryAreaCarDelivered('${escapeHtml(car.id)}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-                >
-                  ✓ Teslim Edildi
-                </button>
-
                 <button
                   type="button"
                   onclick="returnDeliveryCarToQueue('${escapeHtml(car.id)}')"
@@ -2008,6 +2366,47 @@
           `;
         })
         .join('');
+    }
+
+    const DELIVERY_AREA_RETENTION_MS = 2 * 60 * 60 * 1000;
+    let deliveryArchiveVisible = false;
+
+    function archiveExpiredDeliveryVehicles() {
+      if (!Array.isArray(state.deliveryArchive)) state.deliveryArchive = [];
+      const now = Date.now();
+      const keep = [];
+      let changed = false;
+      (state.deliveryAreaVehicles || []).forEach(car => {
+        const entered = new Date(car.deliveryAreaEnteredAt || car.washCompletedAt || car.washedAt || now).getTime();
+        if (Number.isFinite(entered) && now - entered >= DELIVERY_AREA_RETENTION_MS) {
+          state.deliveryArchive.unshift({ ...car, archivedFromDeliveryAt: new Date(now).toISOString() });
+          changed = true;
+        } else keep.push(car);
+      });
+      if (changed) {
+        state.deliveryAreaVehicles = keep;
+        saveState();
+      }
+      return changed;
+    }
+
+    function toggleDeliveryArchive() {
+      deliveryArchiveVisible = !deliveryArchiveVisible;
+      const panel = document.getElementById('deliveryArchivePanel');
+      if (panel) panel.classList.toggle('hidden', !deliveryArchiveVisible);
+      if (deliveryArchiveVisible) renderDeliveryArchive();
+    }
+
+    function renderDeliveryArchive() {
+      const list = document.getElementById('deliveryArchiveList');
+      if (!list) return;
+      const query = (document.getElementById('deliveryArchiveSearch')?.value || '').trim().toLocaleUpperCase('tr-TR');
+      const cars = (state.deliveryArchive || []).filter(car => !query || String(car.plate || '').toLocaleUpperCase('tr-TR').includes(query));
+      list.innerHTML = cars.length ? cars.map(car => `
+        <div class="p-3 flex flex-wrap items-center justify-between gap-2">
+          <div><strong class="text-sm text-slate-900">${escapeHtml(car.plate || '-')}</strong><div class="text-[10px] text-slate-500">Teslim alanına giriş: ${escapeHtml(formatDateTimeForDisplay(car.deliveryAreaEnteredAt || car.washCompletedAt || car.washedAt))} • Geçmişe aktarım: ${escapeHtml(formatDateTimeForDisplay(car.archivedFromDeliveryAt))}</div></div>
+          <span class="text-[10px] font-bold px-2 py-1 rounded bg-slate-100 text-slate-600">2 saat doldu • Arşivde</span>
+        </div>`).join('') : '<div class="p-6 text-center text-xs text-slate-400">Arşivde eşleşen araç bulunamadı.</div>';
     }
 
     function renderScheduled() {
@@ -2110,6 +2509,53 @@
       const navCompletedCount = document.getElementById('navCompletedCount');
       if (navCompletedCount) navCompletedCount.textContent = completed;
 
+      const dailyMetrics = document.getElementById('dailyMetricsGrid');
+      if (dailyMetrics) {
+        const finished = state.completedVehicles || [];
+        const countCategory = cat => finished.filter(c => normalizePriorityCategory(c.priorityCategory, c) === cat).length;
+        const walkIns = finished.filter(c => c.walkIn).length;
+        const planned = finished.filter(c => c.targetDate && c.targetTime);
+        const durations = finished.map(c => {
+          const start = Number(c.enteredBayAt);
+          const end = c.washedAt ? new Date(c.washedAt).getTime() : NaN;
+          return Number.isFinite(start) && Number.isFinite(end) && end >= start ? (end - start) / 60000 : null;
+        }).filter(v => v !== null);
+        const averageDuration = durations.length ? `${Math.round(durations.reduce((a,b) => a+b, 0) / durations.length)} dk` : '—';
+        const onTime = planned.filter(c => {
+          const target = new Date(`${c.targetDate}T${c.targetTime}:00`).getTime();
+          const raw = c.deliveredAt || c.completedAt || c.washedAt;
+          const actual = raw ? new Date(raw).getTime() : NaN;
+          return Number.isFinite(target) && Number.isFinite(actual) && actual <= target;
+        }).length;
+        const colorClasses = {
+          emerald: 'border-emerald-100 bg-emerald-50 text-emerald-700 text-emerald-900',
+          sky: 'border-sky-100 bg-sky-50 text-sky-700 text-sky-900',
+          red: 'border-red-100 bg-red-50 text-red-700 text-red-900',
+          slate: 'border-slate-100 bg-slate-50 text-slate-700 text-slate-900',
+          violet: 'border-violet-100 bg-violet-50 text-violet-700 text-violet-900',
+          amber: 'border-amber-100 bg-amber-50 text-amber-700 text-amber-900',
+          indigo: 'border-indigo-100 bg-indigo-50 text-indigo-700 text-indigo-900',
+          teal: 'border-teal-100 bg-teal-50 text-teal-700 text-teal-900',
+          rose: 'border-rose-100 bg-rose-50 text-rose-700 text-rose-900',
+          cyan: 'border-cyan-100 bg-cyan-50 text-cyan-700 text-cyan-900',
+          orange: 'border-orange-100 bg-orange-50 text-orange-700 text-orange-900'
+        };
+        const metric = (label, value, color='slate') => {
+          const [border, bg, labelColor, valueColor] = (colorClasses[color] || colorClasses.slate).split(' ');
+          return `<div class="rounded-xl border ${border} ${bg} px-3 py-2"><div class="text-[10px] font-bold ${labelColor}">${label}</div><div class="text-xl font-black ${valueColor}">${value}</div></div>`;
+        };
+        dailyMetrics.innerHTML = [
+          metric('Toplam yıkandı', finished.length, 'emerald'), metric('BYD', countCategory('BYD'), 'sky'),
+          metric('Toyota', countCategory('Toyota'), 'red'), metric('Lexus', countCategory('Lexus'), 'slate'),
+          metric('Sıfır araç', countCategory('Sıfır'), 'indigo'), metric('Plansız araç', walkIns, 'violet'),
+          metric('Bekleyen araç', queued, 'amber'), metric('Ort. yıkama süresi', averageDuration, 'teal'),
+          metric('Planlı teslim', planned.length, 'indigo'), metric('Zamanında teslim', onTime, 'teal'),
+          metric('Peronda yıkamada', state.bays.filter(b => b.vehicle).length, 'rose'),
+          metric('Teslim alanında', deliveryCount, 'cyan'), metric('İleri tarihli plan', scheduled, 'indigo'),
+          metric('Hasar / 2. el', countCategory('Hasar') + countCategory('2.El'), 'orange')
+        ].join('');
+      }
+
       const historyPanel = document.getElementById('deliveredHistoryPanel');
       if (state.showDeliveredHistory) {
         historyPanel.classList.remove('hidden');
@@ -2129,11 +2575,16 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-black text-slate-900">${escapeHtml(item.plate)}</span>
                 ${getPriorityCategoryBadge(item)}
-                <span class="text-slate-600">• ${escapeHtml(item.advisor)}</span>
+                <span class="text-slate-600">• ${item.advisor ? escapeHtml(item.advisor) : 'Danışman yok'}</span>
                 ${item.model ? `<span class="text-slate-500">• ${escapeHtml(item.model)}</span>` : ''}
                 <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtml(getShortWashType(item.washType))}</span>
               </div>
-              <span class="font-mono font-bold text-emerald-700">Teslim: ${escapeHtml(item.completedAt || item.washedAt || '-')}</span>
+              <span class="font-mono font-bold text-emerald-700">Teslim: ${escapeHtml(item.deliveredTimestamp ? formatDateTimeForDisplay(item.deliveredTimestamp) : (item.completedAt || item.washedAt || '-'))}</span>
+            </div>
+            <div class="text-[10px] text-slate-500 flex flex-wrap gap-x-3 gap-y-1 mt-1">
+              <span>Yıkama başlangıç: ${escapeHtml(formatDateTimeForDisplay(item.washStartedAt))}</span>
+              <span>Yıkama bitiş: ${escapeHtml(formatDateTimeForDisplay(item.washCompletedAt || item.washedAt))}</span>
+              <span>Teslim: ${escapeHtml(formatDateTimeForDisplay(item.deliveredTimestamp || item.deliveredAt))}</span>
             </div>
           `
           )
@@ -2162,12 +2613,14 @@
     }
 
     function renderAll() {
+      archiveExpiredDeliveryVehicles();
       renderBays();
       renderQueue();
       renderDeliveryArea();
       renderScheduled();
       renderSummaryAndCounts();
       renderCancelledHistory();
+      if (deliveryArchiveVisible) renderDeliveryArchive();
       updateUndoButtonUI();
       const searchInput = document.getElementById('globalPlateSearchInput');
       if (searchInput && searchInput.value.trim()) {
@@ -2187,6 +2640,7 @@
       nextCar.enteredBayAt = Date.now();
       nextCar.washStartedAt = getCurrentDateTimeLocal();
       if (!nextCar.washQueueAt) nextCar.washQueueAt = nextCar.washStartedAt;
+      recordVehicleEvent(nextCar, 'wash_started', nextCar.washStartedAt);
       delete nextCar.carryoverPriority; delete nextCar.carryoverOrder; delete nextCar.carryoverDate;
       bay.vehicle = nextCar;
       saveState();
@@ -2207,6 +2661,7 @@
       car.enteredBayAt = Date.now();
       car.washStartedAt = getCurrentDateTimeLocal();
       if (!car.washQueueAt) car.washQueueAt = car.washStartedAt;
+      recordVehicleEvent(car, 'wash_started', car.washStartedAt);
       delete car.carryoverPriority; delete car.carryoverOrder; delete car.carryoverDate;
       emptyBay.vehicle = car;
       saveState();
@@ -2218,38 +2673,41 @@
       const bay = state.bays.find((b) => b.slotId === slotId);
       if (!bay || !bay.vehicle) return;
       recordUndoSnapshot(`${bay.vehicle.plate} yıkama tamamlama`);
+      const washCompletedAt = getCurrentDateTimeLocal();
       const finishedCar = {
         ...bay.vehicle,
-        washedAt: getCurrentDateTimeLocal(),
+        washedAt: washCompletedAt,
+        washCompletedAt,
         washCount: getWashHistoryForPlate(bay.vehicle.plate).length + 1
       };
+      recordVehicleEvent(finishedCar, 'wash_completed', washCompletedAt);
       state.washHistory = Array.isArray(state.washHistory) ? state.washHistory : [];
       state.washHistory.push({ ...finishedCar, washRecordId: `wash-${Date.now()}-${Math.random().toString(36).slice(2,7)}` });
       delete finishedCar.carryoverPriority;
       delete finishedCar.carryoverOrder;
       delete finishedCar.carryoverDate;
       bay.vehicle = null;
-      state.deliveryAreaVehicles.push(finishedCar);
-      saveState();
-      renderAll();
-      showToast(`${finishedCar.plate} yıkaması tamamlandı → Teslim Alanı'na sıralandı.`, 'success');
+      if (isDeliveryAreaVehicle(finishedCar)) {
+        finishedCar.deliveryAreaEnteredAt = new Date().toISOString();
+        state.deliveryAreaVehicles.push(finishedCar);
+        saveState();
+        renderAll();
+        showToast(`${finishedCar.plate} yıkaması tamamlandı → Teslim Alanı'na sıralandı.`, 'success');
+      } else {
+        finishedCar.completedAt = getCurrentTimeHHMM();
+        finishedCar.deliveredAt = getCurrentDateTimeLocal();
+        finishedCar.deliveredTimestamp = finishedCar.deliveredAt;
+        recordVehicleEvent(finishedCar, 'delivered', finishedCar.deliveredTimestamp);
+        finishedCar.completedWithoutDeliveryArea = true;
+        state.completedVehicles.push(finishedCar);
+        saveState();
+        renderAll();
+        showToast(`${finishedCar.plate} yıkaması tamamlandı. Teslim alanına alınmadan teslim edildi olarak kaydedildi.`, 'success');
+      }
     }
 
-    function markDeliveryAreaCarDelivered(carId) {
-      const idx = state.deliveryAreaVehicles.findIndex((c) => c.id === carId);
-      if (idx === -1) return;
-      recordUndoSnapshot(`${state.deliveryAreaVehicles[idx].plate} teslim onayı`);
-      const [deliveredCar] = state.deliveryAreaVehicles.splice(idx, 1);
-      deliveredCar.completedAt = getCurrentTimeHHMM();
-      deliveredCar.deliveredAt = deliveredCar.deliveredAt || getCurrentDateTimeLocal();
-      delete deliveredCar.carryoverPriority;
-      delete deliveredCar.carryoverOrder;
-      delete deliveredCar.carryoverDate;
-      state.completedVehicles.push(deliveredCar);
-      saveState();
-      renderAll();
-      showToast(`${deliveredCar.plate} teslim edildi olarak kaydedildi.`, 'success');
-    }
+    // Teslim alanındaki araç için danışman teslim onayı artık istenmez.
+    // Araç, alana girişinden 2 saat sonra otomatik olarak arşive taşınır.
 
     function returnDeliveryCarToQueue(carId) {
       const idx = state.deliveryAreaVehicles.findIndex((c) => c.id === carId);
@@ -2414,9 +2872,68 @@
       renderSummaryAndCounts();
     }
 
-    function populateAdvisorSelect() {
+    function getAdvisorsForCategory(category) {
+      if (category === 'BYD') return ['Aysun', 'Derya'];
+      if (category === 'Toyota' || category === 'Lexus') return ADVISORS.filter(name => !['Aysun', 'Derya'].includes(name));
+      return [];
+    }
+
+    function selectVehicleCategory(category) {
+      const select = document.getElementById('inputPriorityCategory');
+      if (!Array.from(select.options).some(option => option.value === category)) return;
+      select.value = category;
+      handleVehicleCategoryChange();
+    }
+
+    function renderVehicleCategoryChoices() {
+      const selected = document.getElementById('inputPriorityCategory').value;
+      document.querySelectorAll('#vehicleCategoryChoices [data-category]').forEach(button => {
+        const active = button.dataset.category === selected;
+        button.classList.toggle('is-selected', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    function populateAdvisorSelect(preferred = '') {
       const select = document.getElementById('inputAdvisor');
-      select.innerHTML = ADVISORS.map((adv) => `<option value="${escapeHtml(adv)}">${escapeHtml(adv)}</option>`).join('');
+      const category = document.getElementById('inputPriorityCategory').value;
+      const choices = getAdvisorsForCategory(category);
+      const remembered = preferred || localStorage.getItem('cavdarli_last_advisor_' + category) || '';
+      select.innerHTML = choices.map((adv) => `<option value="${escapeHtml(adv)}">${escapeHtml(adv)}</option>`).join('');
+      if (choices.includes(remembered)) select.value = remembered;
+      else if (choices.length) select.value = choices[0];
+      select.disabled = choices.length === 0;
+      const container = document.getElementById('advisorChoices');
+      if (container) {
+        container.innerHTML = choices.map(adv => `<button type="button" class="choice-chip ${adv === select.value ? 'is-selected' : ''}" data-advisor="${escapeHtml(adv)}" aria-pressed="${adv === select.value ? 'true' : 'false'}" onclick="selectVehicleAdvisor('${escapeHtml(adv)}')">${escapeHtml(adv)}</button>`).join('');
+      }
+    }
+
+    function selectVehicleAdvisor(advisor) {
+      const select = document.getElementById('inputAdvisor');
+      if (!Array.from(select.options).some(option => option.value === advisor)) return;
+      select.value = advisor;
+      document.querySelectorAll('#advisorChoices [data-advisor]').forEach(button => {
+        const active = button.dataset.advisor === advisor;
+        button.classList.toggle('is-selected', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    function selectWashType(washType) {
+      const select = document.getElementById('inputWashType');
+      if (!Array.from(select.options).some(option => option.value === washType)) return;
+      select.value = washType;
+      renderWashTypeChoices();
+    }
+
+    function renderWashTypeChoices() {
+      const selected = document.getElementById('inputWashType').value;
+      document.querySelectorAll('#washTypeChoices [data-wash-type]').forEach(button => {
+        const active = button.dataset.washType === selected;
+        button.classList.toggle('is-selected', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
     }
 
     function getCarsForDeliveryCapacity() {
@@ -2453,18 +2970,28 @@
 
     function handleTargetDateChange() {
       const targetDate = document.getElementById('inputTargetDate').value || getTodayISO();
-      const queueTime = document.getElementById('inputWashQueueAt');
-      if (targetDate > getTodayISO()) queueTime.value = '';
-      else if (!queueTime.value) queueTime.value = getCurrentDateTimeLocal();
+      const queueDate = document.getElementById('inputWashQueueDate');
+      const queueTime = document.getElementById('inputWashQueueTime');
+      if (targetDate > getTodayISO()) { queueDate.value = ''; queueTime.value = ''; }
+    }
+
+    function isDeliveryAreaVehicle(carOrCategory) {
+      const category = typeof carOrCategory === 'string'
+        ? carOrCategory
+        : ((carOrCategory && (carOrCategory.basePriorityCategory || carOrCategory.urgentBasePriorityCategory || carOrCategory.priorityCategory || carOrCategory.brandSegment)) || '');
+      const car = typeof carOrCategory === 'object' && carOrCategory ? carOrCategory : {};
+      const resolved = car.brandSegment === 'Lexus' || car.brandSegment === 'BYD' ? car.brandSegment : category;
+      return ['BYD', 'Toyota', 'Lexus'].includes(resolved);
     }
 
     function handleVehicleCategoryChange() {
       const category = document.getElementById('inputPriorityCategory').value;
       const plateInput = document.getElementById('inputPlate');
-      const damageAdvisor = document.getElementById('inputDamageAdvisor');
       const advisorSelect = document.getElementById('inputAdvisor');
+      const advisorField = document.getElementById('advisorField');
+      const advisorOptionalHint = document.getElementById('advisorOptionalHint');
       const isZero = category === 'Sıfır';
-      const isDamage = category === 'Hasar';
+      const needsAdvisor = ['BYD', 'Toyota', 'Lexus'].includes(category);
       const plateLabel = document.getElementById('inputPlateLabel');
       if (isZero) {
         plateInput.value = 'PLAKA YOK';
@@ -2476,11 +3003,11 @@
         plateLabel.textContent = 'Araç Plakası *';
       }
       plateInput.required = !isZero;
-      damageAdvisor.classList.toggle('hidden', !isDamage);
-      advisorSelect.classList.toggle('hidden', isDamage);
-      damageAdvisor.required = isDamage;
-      advisorSelect.required = !isDamage;
-      if (isDamage) damageAdvisor.focus();
+      advisorField.classList.toggle('hidden', !needsAdvisor);
+      advisorOptionalHint.classList.toggle('hidden', needsAdvisor);
+      advisorSelect.required = needsAdvisor;
+      populateAdvisorSelect();
+      renderVehicleCategoryChoices();
       handlePlateInputCheck();
     }
 
@@ -2489,15 +3016,18 @@
       document.getElementById('editVehicleId').value = '';
       document.getElementById('editVehicleSource').value = '';
       document.getElementById('inputPlate').value = '';
-      document.getElementById('inputAdvisor').value = ADVISORS[0];
-      document.getElementById('inputDamageAdvisor').value = '';
       document.getElementById('inputPriorityCategory').value = 'Toyota';
-      document.getElementById('inputAcceptedAt').value = getCurrentDateTimeLocal();
-      document.getElementById('inputWashQueueAt').value = getCurrentDateTimeLocal();
-      document.getElementById('inputDeliveredAt').value = '';
+      populateAdvisorSelect();
+      setDateTimeEntry('Accepted', '');
+      setDateTimeEntry('WashQueue', '');
+      setDateTimeEntry('Delivered', '');
+      // Yeni kayıt açıldığında tarih alanları bugünün tarihiyle hazır gelir; saatler boş kalır.
+      document.getElementById('inputAcceptedDate').value = getTodayISO();
+      document.getElementById('inputWashQueueDate').value = getTodayISO();
       handleVehicleCategoryChange();
       document.getElementById('inputModel').value = '';
       document.getElementById('inputWashType').value = 'İç + Dış';
+      renderWashTypeChoices();
       document.getElementById('inputTargetDate').value = getTodayISO();
       document.getElementById('inputTargetTime').value = '';
       document.getElementById('duplicatePlateWarning').classList.add('hidden');
@@ -2533,17 +3063,22 @@
         advSelect.appendChild(opt);
       }
       advSelect.value = car.advisor;
-      document.getElementById('inputDamageAdvisor').value = car.priorityCategory === 'Hasar' ? (car.advisor || '') : '';
 
       const normalizedCat = normalizePriorityCategory(car.priorityCategory, car);
       const selectableCat = car.basePriorityCategory || ((normalizedCat === 'Acil' || normalizedCat === 'Hemen Yıkansın' || normalizedCat === 'Plazada Bekleyen' || normalizedCat === 'Express') ? 'Toyota' : normalizedCat);
       document.getElementById('inputPriorityCategory').value = selectableCat;
       handleVehicleCategoryChange();
-      document.getElementById('inputAcceptedAt').value = car.acceptedAt || '';
-      document.getElementById('inputWashQueueAt').value = car.washQueueAt || '';
-      document.getElementById('inputDeliveredAt').value = car.deliveredAt || '';
+      if (car.advisor && !Array.from(advSelect.options).some(o => o.value === car.advisor)) {
+        const opt = document.createElement('option'); opt.value = car.advisor; opt.textContent = car.advisor; advSelect.appendChild(opt);
+      }
+      advSelect.value = car.advisor || '';
+      selectVehicleAdvisor(advSelect.value);
+      setDateTimeEntry('Accepted', car.acceptedAt || '');
+      setDateTimeEntry('WashQueue', car.washQueueAt || '');
+      setDateTimeEntry('Delivered', car.deliveredAt || '');
       document.getElementById('inputModel').value = car.model || '';
       document.getElementById('inputWashType').value = getShortWashType(car.washType);
+      renderWashTypeChoices();
       document.getElementById('inputTargetDate').value = car.targetDate || getTodayISO();
       document.getElementById('inputTargetTime').value = car.targetTime || '';
 
@@ -2554,11 +3089,84 @@
       modal.classList.add('flex');
     }
 
+    let plateCameraStream = null;
+    async function openPlateCamera() {
+      const modal = document.getElementById('plateCameraModal');
+      const video = document.getElementById('plateCameraVideo');
+      const status = document.getElementById('plateOcrStatus');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Kamera bu tarayıcıda açılamıyor. HTTPS bağlantısını kontrol edin.', 'warning'); return;
+      }
+      try {
+        plateCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
+        video.srcObject = plateCameraStream;
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+        status.textContent = 'Kamera hazır. Plakayı net ve yakından gösterin.';
+      } catch (err) {
+        console.error('Kamera açılamadı:', err);
+        showToast('Kamera izni verilmedi veya kamera kullanılamıyor.', 'warning');
+      }
+    }
+
+    function closePlateCamera() {
+      if (plateCameraStream) plateCameraStream.getTracks().forEach(track => track.stop());
+      plateCameraStream = null;
+      const video = document.getElementById('plateCameraVideo'); video.srcObject = null;
+      const modal = document.getElementById('plateCameraModal'); modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    async function captureAndReadPlate() {
+      const video = document.getElementById('plateCameraVideo');
+      const status = document.getElementById('plateOcrStatus');
+      const button = document.getElementById('plateCaptureButton');
+      if (!video.videoWidth) { status.textContent = 'Kamera görüntüsü henüz hazır değil.'; return; }
+      button.disabled = true; status.textContent = 'Plaka okunuyor…';
+      try {
+        if (!window.Tesseract) {
+          status.textContent = 'Plaka okuma bileşeni yükleniyor…';
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script'); script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            script.onload = resolve; script.onerror = reject; document.head.appendChild(script);
+          });
+        }
+        const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const result = await Tesseract.recognize(canvas, 'eng', { logger: m => { if (m.status === 'recognizing text') status.textContent = `Plaka okunuyor… %${Math.round((m.progress || 0) * 100)}`; } });
+        const raw = (result.data.text || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ');
+        const match = raw.match(/\b(\d{2})\s*([A-Z]{1,3})\s*(\d{2,4})\b/);
+        if (!match) { status.textContent = `Plaka net okunamadı. Algılanan: ${raw.trim() || 'metin bulunamadı'}. Bir kez daha deneyin veya elle yazın.`; return; }
+        const plate = `${match[1]} ${match[2]} ${match[3]}`;
+        document.getElementById('inputPlate').value = plate;
+        handlePlateInputCheck();
+        closePlateCamera();
+        document.getElementById('inputPriorityCategory').focus();
+        showToast(`Okunan plaka: ${plate}. Kaydetmeden önce kontrol edin.`, 'success');
+      } catch (err) {
+        console.error('Plaka OCR hatası:', err); status.textContent = 'Plaka okuma başarısız. İnternet bağlantısını kontrol edin veya plakayı elle girin.';
+      } finally { button.disabled = false; }
+    }
+
     function closeVehicleModal() {
+      closePlateCamera();
+      // Mobil cihazlarda klavyenin modal kapandıktan sonra ekranda kalmasını önle.
+      const active = document.activeElement;
+      if (active && typeof active.blur === 'function') active.blur();
       const modal = document.getElementById('vehicleModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+
+    // Kullanıcı form alanı dışına dokunduğunda mobil klavyeyi kapat.
+    // Başka bir yazı/seçim alanına dokunursa o alanın normal odak davranışı korunur.
+    document.addEventListener('pointerdown', (event) => {
+      const target = event.target;
+      const isEditable = target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]');
+      if (isEditable) return;
+      const active = document.activeElement;
+      if (active && active.matches && active.matches('input, textarea, [contenteditable="true"]')) {
+        active.blur();
+      }
+    }, true);
 
     function getWashHistoryForPlate(rawPlate) {
       const plateKey = formatPlate(rawPlate).replace(/\s+/g, '');
@@ -2634,17 +3242,18 @@
       const editSource = document.getElementById('editVehicleSource').value;
       const priorityCategory = document.getElementById('inputPriorityCategory').value;
       const plate = priorityCategory === 'Sıfır' ? 'PLAKA YOK' : formatPlate(document.getElementById('inputPlate').value);
-      const advisor = priorityCategory === 'Hasar' ? document.getElementById('inputDamageAdvisor').value.trim() : document.getElementById('inputAdvisor').value;
-      const acceptedAt = document.getElementById('inputAcceptedAt').value || getCurrentDateTimeLocal();
+      const advisor = isDeliveryAreaVehicle(priorityCategory) ? document.getElementById('inputAdvisor').value : '';
+      if (advisor) { try { localStorage.setItem('cavdarli_last_advisor_' + priorityCategory, advisor); } catch (_) {} }
+      const acceptedAt = getDateTimeEntry('Accepted');
       const model = document.getElementById('inputModel').value.trim();
       const washType = getShortWashType(document.getElementById('inputWashType').value);
       const targetDate = document.getElementById('inputTargetDate').value || getTodayISO();
-      const washQueueAt = document.getElementById('inputWashQueueAt').value || (targetDate <= getTodayISO() ? getCurrentDateTimeLocal() : '');
-      const deliveredAt = document.getElementById('inputDeliveredAt').value || '';
+      const washQueueAt = getDateTimeEntry('WashQueue');
+      const deliveredAt = getDateTimeEntry('Delivered') || '';
       const targetTime = document.getElementById('inputTargetTime').value;
 
-      if (!plate || (priorityCategory === 'Hasar' && !advisor)) {
-        showToast(priorityCategory === 'Hasar' ? 'Hasar aracı için danışman adını girin.' : 'Plaka bilgisi gerekli.', 'warning');
+      if (!plate || (isDeliveryAreaVehicle(priorityCategory) && !advisor) || !isValidTimeEntry(targetTime) || !isValidTimeEntry(document.getElementById('inputAcceptedTime').value) || !isValidTimeEntry(document.getElementById('inputWashQueueTime').value) || !isValidTimeEntry(document.getElementById('inputDeliveredTime').value)) {
+        showToast(!plate ? 'Plaka bilgisi gerekli.' : 'Saatleri SS:DD biçiminde girin (ör. 09:30).', 'warning');
         return false;
       }
 
@@ -2678,6 +3287,12 @@
         const preservedExpress = existingCar ? isExpressCar(existingCar) : false;
         const preservedPlaza = existingCar ? Boolean(existingCar.waitingAtPlaza) : false;
         const preservedEnteredBayAt = existingCar && existingCar.enteredBayAt ? existingCar.enteredBayAt : undefined;
+        const preservedLifecycle = existingCar ? {
+          washStartedAt: existingCar.washStartedAt,
+          washCompletedAt: existingCar.washCompletedAt,
+          deliveredTimestamp: existingCar.deliveredTimestamp,
+          events: Array.isArray(existingCar.events) ? existingCar.events : []
+        } : {};
         const preservedCarryover = existingCar && existingCar.carryoverPriority && targetDate <= today ? {
           carryoverPriority: true,
           carryoverOrder: existingCar.carryoverOrder,
@@ -2709,6 +3324,7 @@
           targetDate,
           targetTime,
           enteredBayAt: preservedEnteredBayAt,
+          ...preservedLifecycle,
           ...preservedCarryover
         };
 
@@ -2749,7 +3365,8 @@
         urgent: false,
         waitingAtPlaza: false,
         targetDate,
-        targetTime
+        targetTime,
+        events: [{ type: 'vehicle_added', at: getCurrentDateTimeLocal() }]
       };
 
       recordUndoSnapshot(`${plate} yeni araç kaydı`);
@@ -2772,6 +3389,17 @@
         showToast('Araç kaydedilemedi. Hata ayrıntısı için tarayıcı konsolunu kontrol edin.', 'warning');
         return false;
       }
+    }
+
+    function downloadFullBackup() {
+      try {
+        const payload = { app: 'Çavdarlı Yıkama', backupVersion: 1, createdAt: new Date().toISOString(), operationalDate: state.operationalDate || getTodayISO(), state };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a'); link.href = url; link.download = `cavdarli_yikama_yedek_${getTodayISO()}.json`;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
+        showToast('Tüm operasyon verisi JSON yedeği olarak indirildi.', 'success');
+      } catch (e) { console.error('Yedek oluşturulamadı:', e); showToast('Yedek oluşturulamadı.', 'warning'); }
     }
 
     function exportDailyReportCSV() {
@@ -2846,14 +3474,55 @@
       showToast('Günlük operasyon raporu CSV olarak indirildi.', 'success');
     }
 
+    function getWashDurationMinutes(car) {
+      if (!car) return null;
+      const startValue = car.washStartedAt || car.startedAt || '';
+      const endValue = car.washCompletedAt || car.washedAt || '';
+      if (!startValue || !endValue) return null;
+      const start = new Date(startValue).getTime();
+      const end = new Date(endValue).getTime();
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+      return Math.round((end - start) / 60000);
+    }
+
+    function getDailyWashStats(date = getTodayISO()) {
+      const records = (Array.isArray(state.washHistory) ? state.washHistory : []).filter(car => {
+        const completedAt = car && (car.washCompletedAt || car.washedAt);
+        return completedAt && String(completedAt).slice(0, 10) === date;
+      });
+      const walkIns = records.filter(car => Boolean(car.unscheduledWash || car.walkIn));
+      const planned = records.filter(car => !car.unscheduledWash && !car.walkIn);
+      const durations = records.map(getWashDurationMinutes).filter(value => Number.isFinite(value));
+      const totalMinutes = durations.reduce((sum, value) => sum + value, 0);
+      return {
+        total: records.length,
+        planned: planned.length,
+        walkIns: walkIns.length,
+        average: durations.length ? Math.round(totalMinutes / durations.length) : null,
+        shortest: durations.length ? Math.min(...durations) : null,
+        longest: durations.length ? Math.max(...durations) : null,
+        durationCount: durations.length
+      };
+    }
+
     function openEndOfDayModal() {
       const completed = state.completedVehicles.length;
       const inDelivery = state.deliveryAreaVehicles.length;
       const inBays = state.bays.filter((b) => Boolean(b.vehicle)).length;
       const inQueue = state.waitingQueue.length;
       const scheduled = state.scheduledVehicles.length;
+      const washStats = getDailyWashStats();
 
       document.getElementById('endOfDayStats').innerHTML = `
+        <div class="mb-2 pb-2 border-b border-slate-200 font-extrabold text-slate-900">GÜNLÜK YIKAMA İSTATİSTİKLERİ</div>
+        <div class="flex justify-between"><span>Planlı yıkama:</span><strong>${washStats.planned} araç</strong></div>
+        <div class="flex justify-between"><span>Plansız yıkama:</span><strong>${washStats.walkIns} araç</strong></div>
+        <div class="flex justify-between"><span>Toplam tamamlanan yıkama:</span><strong>${washStats.total} araç</strong></div>
+        <div class="flex justify-between"><span>Ortalama yıkama süresi:</span><strong>${washStats.average === null ? 'Veri yok' : `${washStats.average} dk`}</strong></div>
+        <div class="flex justify-between"><span>En kısa yıkama:</span><strong>${washStats.shortest === null ? 'Veri yok' : `${washStats.shortest} dk`}</strong></div>
+        <div class="flex justify-between"><span>En uzun yıkama:</span><strong>${washStats.longest === null ? 'Veri yok' : `${washStats.longest} dk`}</strong></div>
+        <div class="text-[10px] text-slate-500 pt-1">Süre ortalaması, başlangıç ve bitiş saati bulunan ${washStats.durationCount} araç üzerinden hesaplanır.</div>
+        <div class="mt-3 mb-2 pt-2 border-t border-slate-200 font-extrabold text-slate-900">OPERASYON DURUMU</div>
         <div class="flex justify-between"><span>Bugün Teslim Edilen Araç:</span><strong>${completed} Araç</strong></div>
         <div class="flex justify-between"><span>Teslim Alanında Hazır:</span><strong>${inDelivery} Araç</strong></div>
         <div class="flex justify-between"><span>Peronda Yıkamada Olan:</span><strong>${inBays} Araç</strong></div>
@@ -2920,6 +3589,12 @@
       updateBreakModeIndicator();
     }
 
+    window.addEventListener('offline', () => setCloudStatus('Çevrimdışı • yalnızca bu cihazda kayıt', 'bad'));
+    window.addEventListener('online', () => {
+      if (cloudReady && cloudUser) { setCloudStatus('Bağlantı geri geldi • senkronize ediliyor', 'neutral'); scheduleCloudSave(); }
+      else if (!IS_PUBLIC_VIEW) setCloudStatus('İnternet var • bulut için yönetici girişi gerekli', 'neutral');
+    });
+
     document.addEventListener('DOMContentLoaded', async () => {
       populateAdvisorSelect();
       if (!IS_PUBLIC_VIEW) {
@@ -2943,6 +3618,8 @@
         renderAll();
       }, 1000);
     });
-  </script>
+      setInterval(() => { if (archiveExpiredDeliveryVehicles()) renderAll(); }, 30000);
+
+</script>
 </body>
 </html>
