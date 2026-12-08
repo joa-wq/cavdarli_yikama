@@ -343,6 +343,37 @@
       #baysContainer .peron-inline-date > span:last-child { font-size: 10px !important; }
     }
 
+  
+    /* V32: Sıradaki bekleyenler – daha fazla aracı daha az alanda göster. */
+    #tab-queue > .bg-white > .px-4.py-3\.5 { padding: 8px 12px !important; }
+    #tab-queue > .bg-white > .px-4.py-2\.5 { padding: 7px 12px !important; gap: 5px !important; }
+    #tab-queue #waitingQueueList > .queue-compact-card { border-top: 1px solid rgba(148,163,184,.16); }
+    #tab-queue .queue-compact-info { display:flex; flex-direction:column; gap:3px; }
+    #tab-queue .queue-compact-info > div { gap:5px !important; margin:0 !important; }
+    #tab-queue .queue-compact-info .text-sm { font-size:12px !important; line-height:1.2 !important; }
+    #tab-queue .queue-compact-info .text-xs { font-size:10px !important; line-height:1.2 !important; }
+    #tab-queue .queue-compact-info .queue-compact-meta { display:flex; align-items:center; min-height:13px; }
+    #tab-queue .queue-compact-actions { gap:4px !important; }
+    #tab-queue .queue-compact-actions button { min-height:28px; padding:4px 5px !important; font-size:10px !important; line-height:1.1 !important; white-space:normal !important; }
+    #tab-queue .queue-compact-order { grid-column:span 4 !important; height:22px; }
+    #tab-queue .queue-compact-order button { min-height:22px; padding:2px 9px !important; }
+    #tab-queue #waitingQueueList > div[class*="mx-3"] { margin:6px 8px 2px !important; padding:7px 9px !important; }
+    #tab-queue #waitingQueueList > div[class*="mx-3"] > div { margin-top:2px !important; font-size:10px !important; line-height:1.2 !important; }
+    @media (max-width: 767px) {
+      #tab-queue { gap:6px !important; }
+      #tab-queue > .bg-white { border-radius:14px !important; }
+      #tab-queue > .bg-white > div:first-child { padding:7px 10px !important; }
+      #tab-queue > .bg-white > div:first-child p { font-size:10px !important; line-height:1.25 !important; }
+      #tab-queue > .bg-white > div:nth-child(2) { padding:6px 9px !important; gap:4px !important; }
+      #tab-queue > .bg-white > div:nth-child(2) span { font-size:9px !important; }
+      #tab-queue .queue-compact-card { padding:7px 8px !important; gap:5px !important; }
+      #tab-queue .queue-compact-info > div:first-child { gap:4px !important; }
+      #tab-queue .queue-compact-info > div:nth-child(2) { font-size:10px !important; }
+      #tab-queue .queue-compact-actions { grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:4px !important; }
+      #tab-queue .queue-compact-actions button { min-width:0 !important; min-height:27px !important; font-size:9px !important; padding:4px 2px !important; }
+      #tab-queue .queue-compact-order { grid-column:span 4 !important; }
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2297,8 +2328,8 @@
           const isExpress = isExpressCar(car);
 
           return `
-            <div class="p-3 sm:p-3.5 hover:bg-slate-50/80 transition flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-              <div class="space-y-1 min-w-0">
+            <div class="queue-compact-card px-2 py-1.5 sm:px-2.5 sm:py-2 hover:bg-slate-50/80 transition flex flex-col lg:flex-row lg:items-center justify-between gap-1.5">
+              <div class="queue-compact-info min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-black ${
                     isFirst ? 'bg-[#1A1D20] text-white' : 'bg-slate-100 text-slate-700'
@@ -2324,15 +2355,14 @@
                   ${car.acceptedAt ? `<span>• Kabul: ${escapeHtml(formatDateTimeForDisplay(car.acceptedAt))}</span>` : ''}
                   ${car.washQueueAt ? `<span>• Sıra: ${escapeHtml(formatDateTimeForDisplay(car.washQueueAt))}</span>` : ''}
                 </div>
-                <div class="flex items-center gap-2 flex-wrap mt-1">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-sky-50 text-sky-800 border border-sky-200">⏳ Tahmini perona giriş: ~${getEstimatedStartWaitMinutes(car)} dk</span>
-                  <span class="text-[10px] text-slate-500">${escapeHtml(getQueuePriorityExplanation(car, realIndex))}</span>
+                <div class="queue-compact-meta flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold text-sky-700">⏳ ~${getEstimatedStartWaitMinutes(car)} dk</span>
+                  ${getLastWashBadge(car.plate)}
                 </div>
-                ${getLastWashBadge(car.plate)}
               </div>
 
-              <div data-queue-actions="${escapeHtml(car.id)}" class="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1.5 w-full lg:w-auto min-w-0 pb-0.5 sm:pb-0">
-                <div class="col-span-2 flex justify-end gap-1">
+              <div data-queue-actions="${escapeHtml(car.id)}" class="queue-compact-actions grid grid-cols-4 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1 w-full lg:w-auto min-w-0">
+                <div class="queue-compact-order col-span-4 flex justify-end gap-1">
                 <button
                   type="button"
                   onclick="nudgeQueueCar('${escapeHtml(car.id)}', 'up')"
