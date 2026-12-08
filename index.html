@@ -289,6 +289,60 @@
     .choice-chip.is-selected{background:rgba(235,10,30,.16);border-color:#EB0A1E;color:#fff;box-shadow:inset 0 0 0 1px rgba(235,10,30,.22)}
     #vehicleModal input,#vehicleModal select{background-color:#101820;color:#e5edf5;border-color:#334155;color-scheme:dark}
     #vehicleModal input::placeholder{color:#8290a0}
+  
+    /* V30: Mobilde peron kartları tek sütun ve tam genişlikte. */
+    @media screen and (max-width: 767px) {
+      html, body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden !important;
+      }
+      main.max-w-7xl {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+      }
+      #tab-bays {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      #baysContainer {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 12px !important;
+      }
+      #baysContainer > * {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+      #baysContainer button,
+      #baysContainer input,
+      #baysContainer select {
+        max-width: 100%;
+        min-width: 0;
+        white-space: normal;
+      }
+      #baysContainer .turkish-license-plate {
+        max-width: 100% !important;
+      }
+    }
+
+  
+    /* V31: Peron kartı bilgilerini satır içi ve kompakt göster. */
+    #baysContainer .peron-inline-date { min-width: 0; }
+    #baysContainer .peron-inline-date > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 767px) {
+      #baysContainer .peron-inline-date { gap: 6px !important; padding: 6px 8px !important; }
+      #baysContainer .peron-inline-date > span:first-child { font-size: 9px !important; }
+      #baysContainer .peron-inline-date > span:last-child { font-size: 10px !important; }
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2012,10 +2066,14 @@
           return `
             <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#EB0A1E] p-4 shadow-xs flex flex-col justify-between min-h-[215px]">
               <div>
-                <div class="flex items-center justify-between gap-2 mb-2">
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">${escapeHtml(bay.name)}</span>
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-100 text-[#EB0A1E]">Yıkamada</span>
+                <div class="flex items-center justify-between gap-1.5 mb-2">
+                  <span class="shrink-0 text-xs font-extrabold uppercase tracking-wider text-slate-700">${escapeHtml(bay.name)}</span>
+                  <span class="min-w-0 flex-1 inline-flex justify-center items-center gap-1 rounded-lg border border-violet-300/30 bg-violet-950/50 px-1.5 py-1 text-[10px] font-bold text-violet-200">
+                    <span class="text-violet-300/80">Danışman</span>
+                    <strong class="text-white truncate">${escapeHtml(car.advisor || '-')}</strong>
+                  </span>
+                  <div class="shrink-0 flex items-center gap-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-[#EB0A1E]">Yıkamada</span>
                     <button
                       type="button"
                       onclick="openEditVehicleModal('${escapeHtml(car.id)}', 'bay', ${bay.slotId})"
@@ -2029,25 +2087,24 @@
 
                 <div class="flex items-center gap-1.5 flex-wrap mb-2">
                   ${renderTurkishPlate(car.plate)}
+                  <span class="inline-flex shrink-0">${getPriorityCategoryBadge(car)}</span>
                   ${car.walkIn ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-violet-100 text-violet-800">LİSTE DIŞI</span>' : ''}
                   ${urgent ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white">ACİL</span>' : ''}
                 </div>
 
-                <div class="flex items-center gap-2 flex-wrap mb-1.5">
-                  <span class="inline-flex items-center gap-1.5 rounded-lg border border-violet-300/30 bg-violet-950/50 px-2.5 py-1.5 text-[11px] font-bold text-violet-200">
-                    <span class="text-violet-300/80">Danışman</span>
-                    <strong class="text-white">${escapeHtml(car.advisor || '-')}</strong>
-                  </span>
-                  <span class="inline-flex">${getPriorityCategoryBadge(car)}</span>
-                </div>
                 ${car.model ? `<div class="text-[11px] font-semibold text-slate-400 mb-1">${escapeHtml(car.model)}</div>` : ''}
-                  ${car.acceptedAt ? `<div class="mt-2 rounded-lg border border-sky-300/30 bg-sky-950/55 px-2.5 py-1.5"><div class="text-[9px] font-extrabold uppercase tracking-wider text-sky-300">Kabul</div><div class="text-[11px] font-bold text-white">${escapeHtml(formatDateTimeForDisplay(car.acceptedAt))}</div></div>` : ''}
-                  ${car.washQueueAt ? `<div class="mt-1 rounded-lg border border-amber-300/30 bg-amber-950/45 px-2.5 py-1.5"><div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">Yıkama sırasına giriş</div><div class="text-[11px] font-bold text-white">${escapeHtml(formatDateTimeForDisplay(car.washQueueAt))}</div></div>` : `<div class="mt-1 rounded-lg border border-amber-300/20 bg-amber-950/25 px-2.5 py-1.5"><div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-300/80">Yıkama sırasına giriş</div><div class="text-[11px] font-semibold text-slate-300">Kayıt yok</div></div>`}
-                  ${(car.targetDate || car.targetTime) ? `<div class="mt-1 rounded-lg border border-emerald-300/30 bg-emerald-950/50 px-2.5 py-1.5"><div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">Hedef teslim</div><div class="text-[11px] font-bold text-white">${escapeHtml([car.targetDate ? formatDateForDisplay(car.targetDate) : '', car.targetTime || 'Saat belirtilmedi'].filter(Boolean).join(' • '))}</div></div>` : `<div class="mt-1 rounded-lg border border-emerald-300/20 bg-emerald-950/25 px-2.5 py-1.5"><div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-300/80">Hedef teslim</div><div class="text-[11px] font-semibold text-slate-300">Belirtilmedi</div></div>`}
-                </div>
 
-                <div class="mt-2 flex items-center gap-1.5">
-                  <input type="text" value="${escapeHtml(car.washerName || '')}" placeholder="Yıkayan personel (isteğe bağlı)" aria-label="${escapeHtml(bay.name)} yıkayan personel" onchange="updateBayWasher(${bay.slotId}, this.value)" class="min-w-0 flex-1 px-2 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold focus:outline-none focus:border-[#EB0A1E]" />
+                <div class="peron-inline-date mt-2 flex items-center gap-2 rounded-lg border border-sky-300/30 bg-sky-950/55 px-2.5 py-1.5 whitespace-nowrap">
+                  <span class="shrink-0 text-[9px] font-extrabold uppercase tracking-wider text-sky-300">Kabul</span>
+                  <span class="min-w-0 text-[11px] font-bold text-white">${car.acceptedAt ? escapeHtml(formatDateTimeForDisplay(car.acceptedAt)) : 'Kayıt yok'}</span>
+                </div>
+                <div class="peron-inline-date mt-1 flex items-center gap-2 rounded-lg border border-amber-300/30 bg-amber-950/45 px-2.5 py-1.5 whitespace-nowrap">
+                  <span class="shrink-0 text-[9px] font-extrabold uppercase tracking-wider text-amber-300">Sıra</span>
+                  <span class="min-w-0 text-[11px] font-bold text-white">${car.washQueueAt ? escapeHtml(new Date(car.washQueueAt).toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'})) : 'Kayıt yok'}</span>
+                </div>
+                <div class="peron-inline-date mt-1 flex items-center gap-2 rounded-lg border border-emerald-300/30 bg-emerald-950/50 px-2.5 py-1.5 whitespace-nowrap">
+                  <span class="shrink-0 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">Hedef teslim</span>
+                  <span class="min-w-0 text-[11px] font-bold text-white">${(car.targetDate || car.targetTime) ? escapeHtml([car.targetDate ? formatDateForDisplay(car.targetDate) : '', car.targetTime || 'Saat belirtilmedi'].filter(Boolean).join(' • ')) : 'Belirtilmedi'}</span>
                 </div>
 
                 <div class="mt-2 flex items-center gap-1.5 flex-wrap">
