@@ -374,6 +374,41 @@
       #tab-queue .queue-compact-order { grid-column:span 4 !important; }
     }
 
+  
+    /* V34: Bekleyen araç kartlarında tüm işlemler tek, sürekli görünen satırda. */
+    #tab-queue .queue-compact-card { display:flex; flex-direction:column; gap:6px !important; padding:8px 9px !important; }
+    #tab-queue .queue-compact-info { width:100%; display:flex; flex-direction:column; gap:4px; }
+    #tab-queue .queue-compact-info > div { gap:5px !important; margin:0 !important; }
+    #tab-queue .queue-compact-info > div:first-child { align-items:center; }
+    #tab-queue .queue-compact-info .text-sm { font-size:12px !important; line-height:1.2 !important; }
+    #tab-queue .queue-compact-info .text-xs { font-size:10px !important; line-height:1.2 !important; }
+    #tab-queue .queue-compact-meta { min-height:12px; }
+    #tab-queue .queue-compact-order { margin-left:auto; flex-shrink:0; }
+    #tab-queue .queue-move-btn { width:25px; height:23px; border-radius:7px; background:#263442; color:#F1F5F9; border:1px solid #405164; font-size:10px; font-weight:900; }
+    #tab-queue .queue-compact-actions { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)) !important; gap:4px !important; width:100% !important; }
+    #tab-queue .queue-compact-actions button { display:flex; align-items:center; justify-content:center; min-width:0 !important; width:100%; min-height:30px !important; padding:3px 1px !important; border-radius:7px !important; font-size:clamp(7px,2.15vw,9px) !important; line-height:1.05 !important; font-weight:800 !important; white-space:nowrap !important; overflow:hidden; text-overflow:clip; }
+    #tab-queue .queue-compact-actions button[title="Düzenle"],
+    #tab-queue .queue-compact-actions button[title="Sıradan Sil"] { font-size:13px !important; }
+    @media (min-width:768px) {
+      #tab-queue .queue-compact-card { padding:9px 12px !important; }
+      #tab-queue .queue-compact-actions { max-width:680px; }
+      #tab-queue .queue-compact-actions button { font-size:10px !important; min-height:32px !important; }
+    }
+
+  
+    /* V36: Bekleyenler bölümünün tamamı sayfayla birlikte dikey kayar.
+       Liste içinde bağımsız ikinci bir dikey kaydırma alanı oluşturulmaz. */
+    #tab-queue #waitingQueueList {
+      max-height: none !important;
+      height: auto !important;
+      overflow-y: visible !important;
+      overflow-x: hidden !important;
+      overscroll-behavior-y: auto !important;
+    }
+    #tab-queue > .bg-white {
+      overflow: visible !important;
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -549,7 +584,7 @@
         <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Sıradaki Bekleyenler</h2>
-            <p class="text-[11px] text-slate-500 font-medium">Öncelik sıralamasına göre otomatik dizilir • Aynı grupta ▲ / ▼ ile manuel kaydırma yapılabilir</p>
+            <p class="text-[11px] text-slate-500 font-medium">Teslimat aciliyeti ve operasyon önceliğine göre otomatik sıralanır</p>
           </div>
           <span id="queueHeaderBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">0 Araç</span>
         </div>
@@ -580,7 +615,7 @@
         <div id="advisorFilterBar" class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center gap-1.5 flex-wrap"></div>
 
         <!-- Bekleme Listesi -->
-        <div id="waitingQueueList" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
+        <div id="waitingQueueList" class="divide-y divide-slate-100"></div>
       </div>
     </div>
 
@@ -968,12 +1003,13 @@
       return Math.max(0, Math.floor((Date.now() - start) / 60000));
     }
 
-    const WAITING_ALERT_MINUTES = 30;
-
     function getWaitingAlertBadge(car) {
-      const minutes = getWaitingMinutes(car);
-      if (minutes < WAITING_ALERT_MINUTES) return '';
-      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-600 text-white animate-pulse">⚠ ${minutes} dk bekliyor</span>`;
+      const info = getDeliveryDeadlineInfo(car);
+      if (!info || info.diffMinutes > DELIVERY_URGENCY_WINDOW_MINUTES) return '';
+      const label = info.diffMinutes < 0
+        ? `Teslim ${Math.abs(info.diffMinutes)} dk geçti`
+        : info.diffMinutes === 0 ? 'Teslim zamanı geldi' : `Teslime ${info.diffMinutes} dk`;
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-600 text-white animate-pulse">⚠ ${label}</span>`;
     }
 
     function getPublicStatusMap(sourceState) {
@@ -1566,9 +1602,10 @@
       if (!resultBox) return;
 
       const matches = [];
+      const plateMatches = (car) => car && formatPlate(car.plate).replace(/\s+/g, '').includes(q);
 
       state.bays.forEach((bay) => {
-        if (bay.vehicle && bay.vehicle.plate.replace(/\s+/g, '').includes(q)) {
+        if (bay.vehicle && plateMatches(bay.vehicle)) {
           matches.push({
             plate: bay.vehicle.plate,
             advisor: bay.vehicle.advisor,
@@ -1580,7 +1617,7 @@
       });
 
       state.waitingQueue.forEach((car, idx) => {
-        if (car.plate.replace(/\s+/g, '').includes(q)) {
+        if (plateMatches(car)) {
           matches.push({
             plate: car.plate,
             advisor: car.advisor,
@@ -1592,7 +1629,7 @@
       });
 
       state.deliveryAreaVehicles.forEach((car, idx) => {
-        if (car.plate.replace(/\s+/g, '').includes(q)) {
+        if (plateMatches(car)) {
           matches.push({
             plate: car.plate,
             advisor: car.advisor,
@@ -1604,7 +1641,7 @@
       });
 
       state.scheduledVehicles.forEach((car) => {
-        if (car.plate.replace(/\s+/g, '').includes(q)) {
+        if (plateMatches(car)) {
           matches.push({
             plate: car.plate,
             advisor: car.advisor,
@@ -1616,43 +1653,83 @@
       });
 
       state.completedVehicles.forEach((car) => {
-        if (car.plate.replace(/\s+/g, '').includes(q)) {
+        if (plateMatches(car)) {
           matches.push({
             plate: car.plate,
             advisor: car.advisor,
-            locationLabel: `✅ Teslim Edildi (${car.completedAt || car.washedAt || ''})`,
+            locationLabel: `✅ Teslim Edildi (${formatDateTimeForDisplay(car.completedAt || car.washedAt || car.deliveredAt)})`,
             tab: 'summary',
             badgeClass: 'bg-slate-600 text-white'
           });
         }
       });
 
+      // Arşivdeki tüm yıkama kayıtlarını plaka parçasına göre bul.
+      // Aynı yıkama birden fazla geçmiş dizisinde bulunuyorsa tek kez göster.
+      const historySources = [
+        ...(Array.isArray(state.washHistory) ? state.washHistory : []),
+        ...(Array.isArray(state.completedHistory) ? state.completedHistory : []),
+        ...(Array.isArray(state.completedVehicles) ? state.completedVehicles : [])
+      ];
+      const historySeen = new Set();
+      const historicalMatches = historySources
+        .filter(plateMatches)
+        .map(car => {
+          const washedAt = car.washedAt || car.washCompletedAt || car.completedAt || car.deliveredAt || car.archivedDate || '';
+          const plateKey = formatPlate(car.plate).replace(/\s+/g, '');
+          const uniqueKey = `${car.washRecordId || car.id || ''}|${washedAt}|${plateKey}`;
+          return { car, washedAt, uniqueKey };
+        })
+        .filter(item => {
+          if (historySeen.has(item.uniqueKey)) return false;
+          historySeen.add(item.uniqueKey);
+          return true;
+        })
+        .sort((a, b) => {
+          const ta = a.washedAt ? new Date(a.washedAt).getTime() : 0;
+          const tb = b.washedAt ? new Date(b.washedAt).getTime() : 0;
+          return tb - ta;
+        });
+
       resultBox.classList.remove('hidden');
-      if (matches.length === 0) {
-        resultBox.innerHTML = `<span class="text-slate-400">Eşleşen araç bulunamadı.</span>`;
+      if (matches.length === 0 && historicalMatches.length === 0) {
+        resultBox.innerHTML = `<span class="text-slate-400">Eşleşen aktif veya geçmiş yıkama kaydı bulunamadı.</span>`;
         return;
       }
 
-      resultBox.innerHTML = matches
-        .slice(0, 3)
-        .map(
-          (m) => `
-            <button
-              type="button"
-              onclick="switchCategoryTab('${m.tab}')"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold ${m.badgeClass} hover:opacity-90 transition cursor-pointer"
-            >
-              <span>${escapeHtml(m.plate)}</span>
-              <span>•</span>
-              <span>${escapeHtml(m.locationLabel)}</span>
-              <span class="opacity-85">(${escapeHtml(m.advisor)})</span>
-            </button>
-          `
-        )
-        .join('');
+      const activeHtml = matches.slice(0, 5).map(m => `
+        <button
+          type="button"
+          onclick="switchCategoryTab('${m.tab}')"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold ${m.badgeClass} hover:opacity-90 transition cursor-pointer"
+        >
+          <span>${escapeHtml(m.plate)}</span>
+          <span>•</span>
+          <span>${escapeHtml(m.locationLabel)}</span>
+          <span class="opacity-85">(${escapeHtml(m.advisor || 'Danışman belirtilmemiş')})</span>
+        </button>
+      `).join('');
+
+      const historyHtml = historicalMatches.length ? `
+        <div class="w-full mt-1 rounded-lg border border-sky-300/25 bg-slate-900/70 p-2.5">
+          <div class="text-[11px] font-extrabold text-sky-300 mb-1.5">📚 GEÇMİŞ YIKAMA KAYITLARI • ${historicalMatches.length} kayıt</div>
+          <div class="flex flex-col gap-1.5">
+            ${historicalMatches.slice(0, 8).map(({car, washedAt}) => `
+              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-md bg-slate-800/80 px-2.5 py-1.5">
+                <span class="text-[11px] font-extrabold text-white">${escapeHtml(formatPlate(car.plate))}</span>
+                <span class="text-[11px] font-bold text-emerald-300">${washedAt ? escapeHtml(formatDateTimeForDisplay(washedAt)) : 'Yıkama tarihi kayıtlı değil'}</span>
+                <span class="text-[10px] text-slate-400">${escapeHtml(car.advisor || 'Danışman bilgisi yok')}</span>
+              </div>
+            `).join('')}
+            ${historicalMatches.length > 8 ? `<div class="text-[10px] text-slate-400">İlk 8 kayıt gösteriliyor. Toplam ${historicalMatches.length} geçmiş yıkama kaydı bulundu.</div>` : ''}
+          </div>
+        </div>
+      ` : '';
+
+      resultBox.innerHTML = `${activeHtml ? `<div class="flex flex-wrap gap-1.5">${activeHtml}</div>` : ''}${historyHtml}`;
     }
 
-    function clearGlobalPlateSearch() {
+        function clearGlobalPlateSearch() {
       const input = document.getElementById('globalPlateSearchInput');
       if (input) input.value = '';
       handleGlobalPlateSearch('');
@@ -1799,8 +1876,50 @@
       });
     }
 
+    // Teslimat aciliyeti: hedef tarih + saat birlikte değerlendirilir.
+    const DELIVERY_URGENCY_WINDOW_MINUTES = 60;
+
+    function getDeliveryDeadlineInfo(car) {
+      if (!car || !car.targetTime) return null;
+      const timeMatch = String(car.targetTime).match(/^(\d{1,2}):(\d{2})$/);
+      if (!timeMatch) return null;
+
+      const dateValue = car.targetDate || getTodayISO();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateValue))) return null;
+
+      const deadline = new Date(
+        Number(dateValue.slice(0, 4)),
+        Number(dateValue.slice(5, 7)) - 1,
+        Number(dateValue.slice(8, 10)),
+        Number(timeMatch[1]),
+        Number(timeMatch[2]),
+        0,
+        0
+      );
+      const timestamp = deadline.getTime();
+      if (!Number.isFinite(timestamp)) return null;
+      return { timestamp, diffMinutes: Math.ceil((timestamp - Date.now()) / 60000) };
+    }
+
+    function isDeliveryUrgent(car) {
+      const info = getDeliveryDeadlineInfo(car);
+      return Boolean(info && info.diffMinutes <= DELIVERY_URGENCY_WINDOW_MINUTES);
+    }
+
     function sortWaitingQueue() {
       state.waitingQueue.sort((a, b) => {
+        const deadlineA = getDeliveryDeadlineInfo(a);
+        const deadlineB = getDeliveryDeadlineInfo(b);
+        const urgentA = Boolean(deadlineA && deadlineA.diffMinutes <= DELIVERY_URGENCY_WINDOW_MINUTES);
+        const urgentB = Boolean(deadlineB && deadlineB.diffMinutes <= DELIVERY_URGENCY_WINDOW_MINUTES);
+
+        // Son 60 dakikaya giren veya teslim saati geçmiş araçlar en üste çıkar.
+        if (urgentA !== urgentB) return urgentA ? -1 : 1;
+        if (urgentA && urgentB && deadlineA.timestamp !== deadlineB.timestamp) {
+          return deadlineA.timestamp - deadlineB.timestamp;
+        }
+
+        // Acil teslimat penceresinde olmayanlarda mevcut operasyon önceliğini koru.
         const carryA = a.carryoverPriority ? 0 : 1;
         const carryB = b.carryoverPriority ? 0 : 1;
         if (carryA !== carryB) return carryA - carryB;
@@ -1809,18 +1928,21 @@
           const orderB = Number.isFinite(b.carryoverOrder) ? b.carryoverOrder : 999999;
           if (orderA !== orderB) return orderA - orderB;
         }
+
         const pA = getQueuePriorityTuple(a);
         const pB = getQueuePriorityTuple(b);
         for (let i = 0; i < pA.length; i++) {
           if (pA[i] !== pB[i]) return pA[i] - pB[i];
         }
 
-        const mA = typeof a.manualOrder === 'number' ? a.manualOrder : 0;
-        const mB = typeof b.manualOrder === 'number' ? b.manualOrder : 0;
-        if (mA !== mB) return mA - mB;
+        // Aynı operasyon önceliğinde teslim saati daha yakın olan öne geçer.
+        if (deadlineA && deadlineB && deadlineA.timestamp !== deadlineB.timestamp) {
+          return deadlineA.timestamp - deadlineB.timestamp;
+        }
+        if (deadlineA && !deadlineB) return -1;
+        if (!deadlineA && deadlineB) return 1;
 
-        // Teslim saati sıra önceliğini belirlemez; yalnızca danışmana verilen tahmini bilgidir.
-        // Aynı öncelik ve manuel sıra seviyesinde araçlar yıkama sırasına giriş zamanına göre FIFO ilerler.
+        // Aynı koşullarda önce sıraya giren araç önde kalır.
         const stampA = String(a.washQueueAt || a.acceptedAt || a.createdAt || '');
         const stampB = String(b.washQueueAt || b.acceptedAt || b.createdAt || '');
         const byArrival = stampA.localeCompare(stampB);
@@ -1941,23 +2063,13 @@
     }
 
     function getDeliveryAlertBadge(car) {
-      if (!car.targetTime) return '';
-      const today = getTodayISO();
-      if (car.targetDate && car.targetDate > today) return '';
-
-      const [hh, mm] = car.targetTime.split(':').map(Number);
-      if (Number.isNaN(hh) || Number.isNaN(mm)) return '';
-
-      const now = new Date();
-      const target = new Date();
-      target.setHours(hh, mm, 0, 0);
-      const diffMins = Math.round((target - now) / 60000);
-
-      if (diffMins < 0) {
-        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-600 text-white">Teslim Geçti (${escapeHtml(car.targetTime)})</span>`;
+      const info = getDeliveryDeadlineInfo(car);
+      if (!info) return '';
+      if (info.diffMinutes < 0) {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-600 text-white">Teslim ${Math.abs(info.diffMinutes)} dk geçti</span>`;
       }
-      if (diffMins <= 30) {
-        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-100 text-red-700 border border-red-200">Teslim ${escapeHtml(car.targetTime)} (${diffMins} dk)</span>`;
+      if (info.diffMinutes <= DELIVERY_URGENCY_WINDOW_MINUTES) {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-100 text-red-700 border border-red-200">Teslim ${escapeHtml(car.targetTime)} (${info.diffMinutes} dk)</span>`;
       }
       return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600">Teslim ${escapeHtml(car.targetTime)}</span>`;
     }
@@ -2142,6 +2254,7 @@
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(getShortWashType(car.washType))}</span>
                   ${getBayElapsedBadge(car)}
                   ${getDeliveryPlanStatusBadge(car)}
+                  <span class="ml-auto text-[9px] font-bold text-sky-300">OTOMATİK SIRA</span>
                 </div>
               </div>
 
@@ -2288,12 +2401,14 @@
           : state.waitingQueue.filter((c) => c.advisor === state.selectedAdvisorFilter);
       const unscheduledBayCars = state.bays.map(b => ({ bayName: b.name, car: b.vehicle })).filter(x => x.car && x.car.walkIn);
       const urgentQueueCars = state.waitingQueue.filter(c => isUrgentCar(c));
-      const overdueWaitingCars = state.waitingQueue.filter(c => getWaitingMinutes(c) >= WAITING_ALERT_MINUTES);
-      const waitingAlertNotice = overdueWaitingCars.length ? `
-        <div class="mx-3 mt-3 p-3 rounded-xl bg-red-50 border border-red-300 text-red-900">
-          <div class="text-xs font-black">⚠️ UZUN SÜREDİR BEKLEYEN ARAÇLAR</div>
-          <div class="mt-1 text-xs font-semibold">${overdueWaitingCars.length} araç ${WAITING_ALERT_MINUTES} dakikayı aşan süredir sırada bekliyor.</div>
-          <div class="mt-1 text-[11px] font-bold">${overdueWaitingCars.map(c => `${escapeHtml(c.plate)} (${getWaitingMinutes(c)} dk)`).join(' • ')}</div>
+      const deliveryUrgentCars = state.waitingQueue
+        .map(car => ({ car, info: getDeliveryDeadlineInfo(car) }))
+        .filter(item => item.info && item.info.diffMinutes <= DELIVERY_URGENCY_WINDOW_MINUTES);
+      const waitingAlertNotice = deliveryUrgentCars.length ? `
+        <div class="mx-3 mt-2 p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900">
+          <div class="text-xs font-black">⚠️ TESLİMAT SAATİ YAKLAŞAN ARAÇLAR</div>
+          <div class="mt-1 text-[11px] font-semibold">${deliveryUrgentCars.length} aracın teslimatına 60 dakika veya daha az kaldı ya da teslim saati geçti.</div>
+          <div class="mt-1 text-[11px] font-bold">${deliveryUrgentCars.map(({car, info}) => `${escapeHtml(car.plate)} (${info.diffMinutes < 0 ? `${Math.abs(info.diffMinutes)} dk geçti` : `${info.diffMinutes} dk kaldı`})`).join(' • ')}</div>
         </div>` : '';
       const unscheduledNotice = [
         unscheduledBayCars.length ? `
@@ -2361,27 +2476,7 @@
                 </div>
               </div>
 
-              <div data-queue-actions="${escapeHtml(car.id)}" class="queue-compact-actions grid grid-cols-4 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1 w-full lg:w-auto min-w-0">
-                <div class="queue-compact-order col-span-4 flex justify-end gap-1">
-                <button
-                  type="button"
-                  onclick="nudgeQueueCar('${escapeHtml(car.id)}', 'up')"
-                  title="Bir Sıra Yukarı Kaydır"
-                  class="px-2 py-1.5 rounded-lg text-[11px] font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shrink-0 cursor-pointer"
-                >
-                  ▲
-                </button>
-
-                <button
-                  type="button"
-                  onclick="nudgeQueueCar('${escapeHtml(car.id)}', 'down')"
-                  title="Bir Sıra Aşağı Kaydır"
-                  class="px-2 py-1.5 rounded-lg text-[11px] font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shrink-0 cursor-pointer"
-                >
-                  ▼
-                </button>
-                </div>
-
+              <div data-queue-actions="${escapeHtml(car.id)}" class="queue-compact-actions grid grid-cols-7 items-stretch gap-1 w-full min-w-0">
                 <button
                   type="button"
                   onclick="toggleUrgentQueueCar('${escapeHtml(car.id)}')"
@@ -2391,7 +2486,7 @@
                       : 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
                   }"
                 >
-                  ${isUrgent ? '✓ Hemen Yıkansın' : 'Hemen Yıkansın'}
+                  ${isUrgent ? '✓ Hemen' : 'Hemen'}
                 </button>
 
                 <button
@@ -2403,7 +2498,7 @@
                       : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
                   }"
                 >
-                  ${isExpress ? '✓ Ekspres' : 'Ekspres'}
+                  ${isExpress ? '✓ Eksp.' : 'Eksp.'}
                 </button>
 
                 <button
@@ -2415,7 +2510,7 @@
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
                   }"
                 >
-                  ${car.waitingAtPlaza ? '✓ Plazada' : 'Plazada'}
+                  ${car.waitingAtPlaza ? '✓ Plaza' : 'Plaza'}
                 </button>
 
                 ${
@@ -2425,7 +2520,7 @@
                         onclick="moveQueueCarToBay('${escapeHtml(car.id)}')"
                         class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#1A1D20] hover:bg-slate-800 text-white shrink-0 cursor-pointer"
                       >
-                        Perona Al
+                        Peron
                       </button>`
                     : ''
                 }
@@ -2445,7 +2540,7 @@
                   title="Araç sahibi yıkamadan vazgeçti"
                   class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 shrink-0 cursor-pointer"
                 >
-                  Vazgeçti
+                  Vazgeç
                 </button>
 
                 <button
