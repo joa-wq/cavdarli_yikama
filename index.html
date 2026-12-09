@@ -396,6 +396,49 @@
     }
 
   
+
+    /* V37: Bekleyen araçlar daha net kartlar, kompakt plaka ve dikey gezinme. */
+    #tab-queue #waitingQueueList > .queue-compact-card {
+      margin: 7px 8px !important; padding: 9px 10px !important;
+      border: 1px solid #405064 !important; border-radius: 13px !important;
+      background: linear-gradient(145deg,#1a2531 0%,#121a23 100%) !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,.22) !important;
+      border-top: 1px solid #526276 !important;
+    }
+    #tab-queue .queue-plate { display:inline-flex; align-items:center; flex:0 0 auto; }
+    #tab-queue .queue-plate .turkish-license-plate {
+      display:inline-flex !important; align-items:stretch !important; overflow:hidden !important;
+      min-height:27px !important; border:1.5px solid #d1d5db !important; border-radius:5px !important;
+      background:#fff !important; color:#111827 !important; box-shadow:0 1px 4px rgba(0,0,0,.28) !important;
+      vertical-align:middle !important; line-height:1 !important;
+    }
+    #tab-queue .queue-plate .turkish-license-country {
+      display:flex !important; align-items:center !important; justify-content:center !important;
+      min-width:17px !important; padding:0 3px !important; background:#164b9a !important;
+      color:#fff !important; font-size:7px !important; font-weight:900 !important;
+      border-right:1px solid #d1d5db !important;
+    }
+    #tab-queue .queue-plate .turkish-license-number {
+      display:flex !important; align-items:center !important; padding:0 6px !important;
+      background:#fff !important; color:#111 !important; font-size:12px !important;
+      font-weight:950 !important; letter-spacing:.045em !important; white-space:nowrap !important;
+      text-shadow:none !important;
+    }
+    #tab-queue .queue-scroll-controls {
+      position:fixed; right:12px; bottom:82px; z-index:60;
+      display:flex; flex-direction:column; gap:7px;
+    }
+    #tab-queue .queue-scroll-controls button {
+      width:39px; height:39px; border-radius:12px; border:1px solid #64748b;
+      background:rgba(30,43,57,.96); color:#fff; font-size:18px; font-weight:900;
+      box-shadow:0 4px 14px rgba(0,0,0,.38); display:flex; align-items:center; justify-content:center;
+      touch-action:manipulation;
+    }
+    #tab-queue .queue-scroll-controls button:active { transform:scale(.95); background:#334155; }
+    @media (min-width:768px) {
+      #tab-queue .queue-scroll-controls { right:22px; bottom:24px; }
+    }
+
     /* V36: Bekleyenler bölümünün tamamı sayfayla birlikte dikey kayar.
        Liste içinde bağımsız ikinci bir dikey kaydırma alanı oluşturulmaz. */
     #tab-queue #waitingQueueList {
@@ -616,6 +659,10 @@
 
         <!-- Bekleme Listesi -->
         <div id="waitingQueueList" class="divide-y divide-slate-100"></div>
+        <div class="queue-scroll-controls" aria-label="Bekleyen araçlar arasında dikey gezinme">
+          <button type="button" onclick="scrollWaitingQueue(-1)" aria-label="Yukarı kaydır" title="Yukarı kaydır">↑</button>
+          <button type="button" onclick="scrollWaitingQueue(1)" aria-label="Aşağı kaydır" title="Aşağı kaydır">↓</button>
+        </div>
       </div>
     </div>
 
@@ -2330,6 +2377,22 @@
       return index === 0 ? 'Sıradaki ilk araç' : 'Öncelik ve geliş sırasına göre';
     }
 
+    function formatQueueTimestamp(value, includeOldDate = false) {
+      if (!value) return '-';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      const timeText = date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      if (!includeOldDate) return timeText;
+      const today = getTodayISO();
+      const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      return localDate === today ? timeText : `${date.toLocaleDateString('tr-TR')} ${timeText}`;
+    }
+
+    function scrollWaitingQueue(direction) {
+      const step = Math.max(300, Math.round(window.innerHeight * 0.72));
+      window.scrollBy({ top: direction < 0 ? -step : step, behavior: 'smooth' });
+    }
+
     function renderQueue() {
       sortWaitingQueue();
       document.getElementById('queueHeaderBadge').textContent = `${state.waitingQueue.length} Araç`;
@@ -2451,7 +2514,7 @@
                   }">
                     ${realIndex + 1}. SIRA
                   </span>
-                  <span class="text-sm font-black text-slate-900 tracking-tight">${escapeHtml(car.plate)}</span>
+                  <span class="queue-plate">${renderTurkishPlate(car.plate)}</span>
                   ${car.washStartedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800">Başladı: ${escapeHtml(formatDateTimeForDisplay(car.washStartedAt))}</span>` : ''}
                   ${getWaitingAlertBadge(car)}
                   ${getPriorityCategoryBadge(car)}
@@ -2467,8 +2530,8 @@
                   ${car.model ? `<span>•</span><span class="font-semibold text-slate-700">${escapeHtml(car.model)}</span>` : ''}
                   <span>•</span>
                   <span class="font-bold text-slate-700">${escapeHtml(getShortWashType(car.washType))}</span>
-                  ${car.acceptedAt ? `<span>• Kabul: ${escapeHtml(formatDateTimeForDisplay(car.acceptedAt))}</span>` : ''}
-                  ${car.washQueueAt ? `<span>• Sıra: ${escapeHtml(formatDateTimeForDisplay(car.washQueueAt))}</span>` : ''}
+                  ${car.acceptedAt ? `<span>• Kabul: ${escapeHtml(formatQueueTimestamp(car.acceptedAt, true))}</span>` : ''}
+                  ${car.washQueueAt ? `<span>• Sıra: ${escapeHtml(formatQueueTimestamp(car.washQueueAt, false))}</span>` : ''}
                 </div>
                 <div class="queue-compact-meta flex items-center gap-1.5 flex-wrap">
                   <span class="text-[10px] font-bold text-sky-700">⏳ ~${getEstimatedStartWaitMinutes(car)} dk</span>
