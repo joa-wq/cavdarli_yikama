@@ -397,7 +397,7 @@
 
   
 
-    /* V37: Bekleyen araçlar daha net kartlar, kompakt plaka ve dikey gezinme. */
+    /* V38: Bekleyen araçlarda manuel sıra değiştirme. */
     #tab-queue #waitingQueueList > .queue-compact-card {
       margin: 7px 8px !important; padding: 9px 10px !important;
       border: 1px solid #405064 !important; border-radius: 13px !important;
@@ -424,20 +424,14 @@
       font-weight:950 !important; letter-spacing:.045em !important; white-space:nowrap !important;
       text-shadow:none !important;
     }
-    #tab-queue .queue-scroll-controls {
-      position:fixed; right:12px; bottom:82px; z-index:60;
-      display:flex; flex-direction:column; gap:7px;
+    #tab-queue .queue-order-controls { flex:0 0 auto; }
+    #tab-queue .queue-move-btn {
+      width:25px; height:24px; display:inline-flex; align-items:center; justify-content:center;
+      border-radius:7px; border:1px solid #526477; background:#263442; color:#f8fafc;
+      font-size:14px; line-height:1; font-weight:900; touch-action:manipulation;
     }
-    #tab-queue .queue-scroll-controls button {
-      width:39px; height:39px; border-radius:12px; border:1px solid #64748b;
-      background:rgba(30,43,57,.96); color:#fff; font-size:18px; font-weight:900;
-      box-shadow:0 4px 14px rgba(0,0,0,.38); display:flex; align-items:center; justify-content:center;
-      touch-action:manipulation;
-    }
-    #tab-queue .queue-scroll-controls button:active { transform:scale(.95); background:#334155; }
-    @media (min-width:768px) {
-      #tab-queue .queue-scroll-controls { right:22px; bottom:24px; }
-    }
+    #tab-queue .queue-move-btn:active { background:#3b5268; transform:scale(.95); }
+    #tab-queue .queue-move-btn:disabled { opacity:.28; cursor:not-allowed; }
 
     /* V36: Bekleyenler bölümünün tamamı sayfayla birlikte dikey kayar.
        Liste içinde bağımsız ikinci bir dikey kaydırma alanı oluşturulmaz. */
@@ -659,10 +653,6 @@
 
         <!-- Bekleme Listesi -->
         <div id="waitingQueueList" class="divide-y divide-slate-100"></div>
-        <div class="queue-scroll-controls" aria-label="Bekleyen araçlar arasında dikey gezinme">
-          <button type="button" onclick="scrollWaitingQueue(-1)" aria-label="Yukarı kaydır" title="Yukarı kaydır">↑</button>
-          <button type="button" onclick="scrollWaitingQueue(1)" aria-label="Aşağı kaydır" title="Aşağı kaydır">↓</button>
-        </div>
       </div>
     </div>
 
@@ -1955,6 +1945,11 @@
 
     function sortWaitingQueue() {
       state.waitingQueue.sort((a, b) => {
+        // Operatör manuel sıra verdiyse bu sıra algoritmik önceliklerin önüne geçer.
+        const manualA = Number.isFinite(a.manualOrder) ? a.manualOrder : Number.POSITIVE_INFINITY;
+        const manualB = Number.isFinite(b.manualOrder) ? b.manualOrder : Number.POSITIVE_INFINITY;
+        if (manualA !== manualB) return manualA - manualB;
+
         const deadlineA = getDeliveryDeadlineInfo(a);
         const deadlineB = getDeliveryDeadlineInfo(b);
         const urgentA = Boolean(deadlineA && deadlineA.diffMinutes <= DELIVERY_URGENCY_WINDOW_MINUTES);
@@ -2006,36 +2001,18 @@
 
       const currentCar = state.waitingQueue[idx];
       const neighborCar = state.waitingQueue[targetIdx];
+      recordUndoSnapshot(`${currentCar.plate} manuel sıra ayarı`);
 
-      if (Boolean(currentCar.carryoverPriority) !== Boolean(neighborCar.carryoverPriority)) {
-        showToast('Dünden devreden araçlar yeni araçların önceliğini korur.', 'warning');
-        return;
-      }
-      if (getQueuePriorityRank(currentCar) !== getQueuePriorityRank(neighborCar)) {
-        showToast('Farklı öncelik grupları arasında sıra değiştirilemez.', 'warning');
-        return;
-      }
-
-      recordUndoSnapshot(`${currentCar.plate} sıra ayarı`);
-      if (currentCar.carryoverPriority && neighborCar.carryoverPriority) {
-        const tempCarry = currentCar.carryoverOrder;
-        currentCar.carryoverOrder = neighborCar.carryoverOrder;
-        neighborCar.carryoverOrder = tempCarry;
-        sortWaitingQueue();
-        saveState();
-        renderAll();
-        return;
-      }
-      state.waitingQueue.forEach((c, i) => {
-        c.manualOrder = i * 10;
-      });
-      const tempOrder = currentCar.manualOrder;
+      // Mevcut algoritmik sırayı baz al, ardından seçilen iki aracın yerini değiştir.
+      state.waitingQueue.forEach((car, index) => { car.manualOrder = index * 10; });
+      const currentOrder = currentCar.manualOrder;
       currentCar.manualOrder = neighborCar.manualOrder;
-      neighborCar.manualOrder = tempOrder;
+      neighborCar.manualOrder = currentOrder;
 
       sortWaitingQueue();
       saveState();
       renderAll();
+      showToast(`${currentCar.plate} ${direction === 'up' ? 'bir sıra yukarı' : 'bir sıra aşağı'} alındı.`, 'success');
     }
 
     function rolloverPreviousDayVehicles(silent = false) {
@@ -2388,11 +2365,6 @@
       return localDate === today ? timeText : `${date.toLocaleDateString('tr-TR')} ${timeText}`;
     }
 
-    function scrollWaitingQueue(direction) {
-      const step = Math.max(300, Math.round(window.innerHeight * 0.72));
-      window.scrollBy({ top: direction < 0 ? -step : step, behavior: 'smooth' });
-    }
-
     function renderQueue() {
       sortWaitingQueue();
       document.getElementById('queueHeaderBadge').textContent = `${state.waitingQueue.length} Araç`;
@@ -2513,6 +2485,10 @@
                     isFirst ? 'bg-[#1A1D20] text-white' : 'bg-slate-100 text-slate-700'
                   }">
                     ${realIndex + 1}. SIRA
+                  </span>
+                  <span class="queue-order-controls inline-flex items-center gap-1" aria-label="Araç sırasını değiştir">
+                    <button type="button" class="queue-move-btn" onclick="nudgeQueueCar('${escapeHtml(car.id)}', 'up')" title="Bir sıra yukarı al" aria-label="Bir sıra yukarı al" ${realIndex === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="queue-move-btn" onclick="nudgeQueueCar('${escapeHtml(car.id)}', 'down')" title="Bir sıra aşağı al" aria-label="Bir sıra aşağı al" ${realIndex === state.waitingQueue.length - 1 ? 'disabled' : ''}>↓</button>
                   </span>
                   <span class="queue-plate">${renderTurkishPlate(car.plate)}</span>
                   ${car.washStartedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800">Başladı: ${escapeHtml(formatDateTimeForDisplay(car.washStartedAt))}</span>` : ''}
