@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V20.1</title>
+  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V41</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -739,11 +739,20 @@
 
       <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Günlük Operasyon Raporu</h3>
-          <span class="text-[10px] font-semibold text-slate-500">Tamamlanan kayıtlar üzerinden hesaplanır</span>
+          <div>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Operasyon İstatistikleri</h3>
+            <p class="text-[11px] text-slate-500 mt-1">Yalnızca 08:30–18:00 mesai saatlerinde tamamlanan yıkamalar</p>
+          </div>
+          <select id="operationStatsMode" onchange="renderOperationStats()" class="text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-800">
+            <option value="today">Bugün</option><option value="single">Tek gün</option><option value="range">Tarih aralığı</option>
+          </select>
         </div>
-        <div id="dailyMetricsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
-        <p class="mt-3 text-[10px] text-slate-500">Bekleme süreleri yaklaşık değerlerdir; plansız araçlar, mola ve iş yoğunluğu süreyi değiştirebilir.</p>
+        <div id="operationStatsDateControls" class="flex flex-wrap items-end gap-2 mb-3">
+          <label id="operationSingleDateWrap" class="hidden text-[11px] font-semibold text-slate-600">Tarih<input id="operationSingleDate" type="date" onchange="renderOperationStats()" class="block mt-1 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800"></label>
+          <label id="operationStartDateWrap" class="hidden text-[11px] font-semibold text-slate-600">Başlangıç<input id="operationStartDate" type="date" onchange="renderOperationStats()" class="block mt-1 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800"></label>
+          <label id="operationEndDateWrap" class="hidden text-[11px] font-semibold text-slate-600">Bitiş<input id="operationEndDate" type="date" onchange="renderOperationStats()" class="block mt-1 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800"></label>
+        </div>
+        <div id="operationStatsResult"></div>
       </section>
       <section id="deliveredHistoryPanel" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <div class="flex items-center justify-between mb-3">
@@ -1011,7 +1020,9 @@
     function formatDateTimeForDisplay(value) {
       if (!value) return '-';
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+      if (Number.isNaN(date.getTime())) return String(value);
+      const pad = (part) => String(part).padStart(2, '0');
+      return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
     // ISO tarihleri ekranda tüm zaman damgalarıyla aynı TR biçiminde göster.
@@ -2305,6 +2316,15 @@
 
                 <button
                   type="button"
+                  onclick="returnBayCarToQueue(${bay.slotId})"
+                  class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition cursor-pointer"
+                  title="Aracı yıkamayı tamamlamadan bekleyenler sırasına geri al"
+                >
+                  ↩ Sıraya Geri Al
+                </button>
+
+                <button
+                  type="button"
                   onclick="completeBayWash(${bay.slotId})"
                   class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
                 >
@@ -2806,6 +2826,103 @@
         .join('');
     }
 
+    function getWashCompletionTimestamp(car) {
+      if (!car) return '';
+      let value = car.washCompletedAt || car.washedAt || car.deliveredAt || '';
+      if (!value && car.completedAt && String(car.completedAt).length > 10) value = car.completedAt;
+      if ((!value || String(value).length <= 10) && car.archivedDate) value = `${car.archivedDate}T${car.completedAt || '00:00:00'}`;
+      return value;
+    }
+
+    function getLocalDateKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    }
+
+    function getCompletedWashRecordsBetween(startDate, endDate) {
+      const sources = [state.washHistory, state.deliveryAreaVehicles, state.deliveryArchive, state.completedVehicles, state.completedHistory];
+      const unique = new Map();
+      sources.forEach(list => (Array.isArray(list) ? list : []).forEach(car => {
+        const completedAt = getWashCompletionTimestamp(car);
+        if (!completedAt) return;
+        const parsed = new Date(completedAt);
+        if (!Number.isFinite(parsed.getTime())) return;
+        const dateKey = getLocalDateKey(parsed);
+        if (dateKey < startDate || dateKey > endDate) return;
+        const minutes = parsed.getHours() * 60 + parsed.getMinutes();
+        // Mesai aralığı: 08:30 dahil, 18:00 dahil.
+        if (minutes < 8 * 60 + 30 || minutes > 18 * 60) return;
+        // Her yıkama olayı ayrı sayılır. Aynı olay farklı listelerde bulunuyorsa
+        // washRecordId ile tekilleştirilir; aynı plakanın sonraki yıkaması ayrı olaydır.
+        const identity = car.washRecordId ? `wash:${car.washRecordId}` : `${formatPlate(car.plate || '')}|${completedAt}|${car.id || ''}`;
+        if (!unique.has(identity)) unique.set(identity, { ...car, washCompletedAt: completedAt, reportDate: dateKey });
+      }));
+      return [...unique.values()].sort((a,b) => new Date(a.washCompletedAt) - new Date(b.washCompletedAt));
+    }
+
+    function renderOperationStats() {
+      const result = document.getElementById('operationStatsResult');
+      if (!result) return;
+      const modeEl = document.getElementById('operationStatsMode');
+      const mode = modeEl ? modeEl.value : 'today';
+      const today = getTodayISO();
+      const singleWrap = document.getElementById('operationSingleDateWrap');
+      const startWrap = document.getElementById('operationStartDateWrap');
+      const endWrap = document.getElementById('operationEndDateWrap');
+      [singleWrap,startWrap,endWrap].forEach(el => el && el.classList.add('hidden'));
+      let startDate = today, endDate = today;
+      if (mode === 'single') {
+        singleWrap.classList.remove('hidden');
+        const input = document.getElementById('operationSingleDate');
+        if (input && !input.value) input.value = today;
+        startDate = endDate = input?.value || today;
+      } else if (mode === 'range') {
+        startWrap.classList.remove('hidden'); endWrap.classList.remove('hidden');
+        const start = document.getElementById('operationStartDate');
+        const end = document.getElementById('operationEndDate');
+        if (start && !start.value) start.value = today;
+        if (end && !end.value) end.value = today;
+        startDate = start?.value || today; endDate = end?.value || today;
+      }
+      if (startDate > endDate) {
+        result.innerHTML = '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">Başlangıç tarihi bitiş tarihinden sonra olamaz.</div>';
+        return;
+      }
+      const records = getCompletedWashRecordsBetween(startDate, endDate);
+      const categories = ['Toyota','BYD','Lexus','Hasar','Sıfır','2.El'];
+      const counts = Object.fromEntries(categories.map(c => [c, records.filter(r => getDailyReportCategory(r) === c).length]));
+      const other = records.filter(r => !categories.includes(getDailyReportCategory(r))).length;
+      const fmt = d => d.split('-').reverse().join('.');
+      const periodLabel = mode === 'today' ? `BUGÜN • ${fmt(today)}` : mode === 'single' ? fmt(startDate) : `${fmt(startDate)} – ${fmt(endDate)}`;
+      const statColors = {red:'border-red-100 bg-red-50 text-red-700 text-red-900',sky:'border-sky-100 bg-sky-50 text-sky-700 text-sky-900',slate:'border-slate-200 bg-slate-50 text-slate-700 text-slate-900',orange:'border-orange-100 bg-orange-50 text-orange-700 text-orange-900',indigo:'border-indigo-100 bg-indigo-50 text-indigo-700 text-indigo-900',amber:'border-amber-100 bg-amber-50 text-amber-700 text-amber-900',violet:'border-violet-100 bg-violet-50 text-violet-700 text-violet-900'};
+      const card = (label,value,color='slate') => { const [border,bg,labelColor,valueColor] = statColors[color] || statColors.slate; return `<div class="rounded-xl border ${border} ${bg} px-3 py-2"><div class="text-[11px] font-bold ${labelColor}">${label}</div><div class="text-2xl font-black ${valueColor}">${value}</div></div>`; };
+      let dailyRows = '';
+      if (mode === 'range') {
+        const byDay = new Map();
+        records.forEach(r => byDay.set(r.reportDate, (byDay.get(r.reportDate) || 0) + 1));
+        const cursor = new Date(`${startDate}T12:00:00`), last = new Date(`${endDate}T12:00:00`);
+        const rows = [];
+        while (cursor <= last) {
+          const key = getLocalDateKey(cursor);
+          rows.push(`<div class="flex justify-between py-2 border-b border-slate-100 text-xs"><span class="text-slate-600">${fmt(key)}</span><strong class="text-slate-900">${byDay.get(key) || 0} araç</strong></div>`);
+          cursor.setDate(cursor.getDate()+1);
+        }
+        dailyRows = `<div class="mt-4"><h4 class="text-xs font-extrabold text-slate-700 mb-1">Günlük dağılım</h4>${rows.join('')}</div>`;
+      }
+      result.innerHTML = `
+        <div class="rounded-2xl bg-slate-900 text-white p-4 mb-3">
+          <div class="text-[11px] font-bold tracking-wide text-slate-300">${periodLabel}</div>
+          <div class="text-4xl font-black mt-1">${records.length} <span class="text-lg">ARAÇ</span></div>
+          <div class="text-[11px] text-slate-300 mt-1">Tamamlanan yıkama işlemi • 08:30–18:00</div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          ${card('Toyota',counts.Toyota,'red')}${card('BYD',counts.BYD,'sky')}${card('Lexus',counts.Lexus,'slate')}
+          ${card('Hasar',counts.Hasar,'orange')}${card('Sıfır araç',counts.Sıfır,'indigo')}${card('2. el',counts['2.El'],'amber')}
+          ${other ? card('Diğer',other,'violet') : ''}
+        </div>
+        ${dailyRows}
+        <p class="text-[10px] text-slate-500 mt-3">Aynı araç tekrar yıkanırsa her tamamlanan yıkama ayrı sayılır. Sırada veya peronda bekleyen araçlar sayılmaz.</p>`;
+    }
+
     function renderSummaryAndCounts() {
       const completed = state.completedVehicles.length;
       const deliveryCount = state.deliveryAreaVehicles.length;
@@ -2821,57 +2938,7 @@
       const navCompletedCount = document.getElementById('navCompletedCount');
       if (navCompletedCount) navCompletedCount.textContent = completed;
 
-      const dailyMetrics = document.getElementById('dailyMetricsGrid');
-      if (dailyMetrics) {
-        // Günlük üretim sayıları, teslim alanındaki durumdan bağımsız olarak
-        // yıkama tamamlandığında oluşturulan washHistory kayıtlarından hesaplanır.
-        const today = getTodayISO();
-        const finished = getDailyCompletedWashRecords(today);
-        const countCategory = cat => finished.filter(c => getDailyReportCategory(c) === cat).length;
-        const walkIns = finished.filter(c => Boolean(c.unscheduledWash || c.walkIn)).length;
-        const plannedCount = finished.length - walkIns;
-        const planned = finished.filter(c => !c.unscheduledWash && !c.walkIn && c.targetDate && c.targetTime);
-        const durations = finished.map(c => {
-          const start = Number(c.enteredBayAt);
-          const end = c.washedAt ? new Date(c.washedAt).getTime() : NaN;
-          return Number.isFinite(start) && Number.isFinite(end) && end >= start ? (end - start) / 60000 : null;
-        }).filter(v => v !== null);
-        const averageDuration = durations.length ? `${Math.round(durations.reduce((a,b) => a+b, 0) / durations.length)} dk` : '—';
-        const onTime = planned.filter(c => {
-          const target = new Date(`${c.targetDate}T${c.targetTime}:00`).getTime();
-          const raw = c.deliveredAt || c.completedAt || c.washedAt;
-          const actual = raw ? new Date(raw).getTime() : NaN;
-          return Number.isFinite(target) && Number.isFinite(actual) && actual <= target;
-        }).length;
-        const colorClasses = {
-          emerald: 'border-emerald-100 bg-emerald-50 text-emerald-700 text-emerald-900',
-          sky: 'border-sky-100 bg-sky-50 text-sky-700 text-sky-900',
-          red: 'border-red-100 bg-red-50 text-red-700 text-red-900',
-          slate: 'border-slate-100 bg-slate-50 text-slate-700 text-slate-900',
-          violet: 'border-violet-100 bg-violet-50 text-violet-700 text-violet-900',
-          amber: 'border-amber-100 bg-amber-50 text-amber-700 text-amber-900',
-          indigo: 'border-indigo-100 bg-indigo-50 text-indigo-700 text-indigo-900',
-          teal: 'border-teal-100 bg-teal-50 text-teal-700 text-teal-900',
-          rose: 'border-rose-100 bg-rose-50 text-rose-700 text-rose-900',
-          cyan: 'border-cyan-100 bg-cyan-50 text-cyan-700 text-cyan-900',
-          orange: 'border-orange-100 bg-orange-50 text-orange-700 text-orange-900'
-        };
-        const metric = (label, value, color='slate') => {
-          const [border, bg, labelColor, valueColor] = (colorClasses[color] || colorClasses.slate).split(' ');
-          return `<div class="rounded-xl border ${border} ${bg} px-3 py-2"><div class="text-[10px] font-bold ${labelColor}">${label}</div><div class="text-xl font-black ${valueColor}">${value}</div></div>`;
-        };
-        dailyMetrics.innerHTML = [
-          metric('Toplam yıkandı', finished.length, 'emerald'),
-          metric('Toyota', countCategory('Toyota'), 'red'), metric('BYD', countCategory('BYD'), 'sky'),
-          metric('Lexus', countCategory('Lexus'), 'slate'), metric('Hasar', countCategory('Hasar'), 'orange'),
-          metric('Sıfır araç', countCategory('Sıfır'), 'indigo'), metric('2. el', countCategory('2.El'), 'amber'),
-          metric('Plansız yıkama', walkIns, 'violet'), metric('Planlı yıkama', plannedCount, 'teal'),
-          metric('Bekleyen araç', queued, 'amber'), metric('Ort. yıkama süresi', averageDuration, 'teal'),
-          metric('Planlı teslim saati olan', planned.length, 'indigo'), metric('Zamanında teslim', onTime, 'teal'),
-          metric('Peronda yıkamada', state.bays.filter(b => b.vehicle).length, 'rose'),
-          metric('Teslim alanında', deliveryCount, 'cyan'), metric('İleri tarihli plan', scheduled, 'indigo')
-        ].join('');
-      }
+      renderOperationStats();
 
       const historyPanel = document.getElementById('deliveredHistoryPanel');
       if (state.showDeliveredHistory) {
@@ -2984,6 +3051,31 @@
       saveState();
       renderAll();
       showToast(`${car.plate} → ${emptyBay.name} içerisine alındı.`, 'success');
+    }
+
+    function returnBayCarToQueue(slotId) {
+      const bay = state.bays.find((b) => b.slotId === slotId);
+      if (!bay || !bay.vehicle) return;
+
+      const car = bay.vehicle;
+      if (!confirm(`${car.plate} plakalı araç ${bay.name} peronundan çıkarılıp bekleyenler sırasına geri alınsın mı?`)) return;
+
+      recordUndoSnapshot(`${car.plate} ${bay.name} peronundan sıraya geri alındı`);
+      bay.vehicle = null;
+
+      // Sıra geliş zamanı korunur; araç yıkanmış/teslim edilmiş olarak işaretlenmez.
+      if (!car.washQueueAt) car.washQueueAt = car.acceptedAt || getCurrentDateTimeLocal();
+      delete car.enteredBayAt;
+      delete car.washStartedAt;
+      delete car.washedAt;
+      delete car.washCompletedAt;
+      recordVehicleEvent(car, 'returned_to_queue', getCurrentDateTimeLocal());
+
+      state.waitingQueue.push(car);
+      sortWaitingQueue();
+      saveState();
+      renderAll();
+      showToast(`${car.plate} bekleyenler sırasına geri alındı. ${bay.name} artık müsait.`, 'success');
     }
 
     function completeBayWash(slotId) {
@@ -3542,7 +3634,7 @@
       if (washHistory.length) {
         const last = washHistory[0];
         const when = last.washedAt || last.completedAt || last.deliveredAt || last.archivedDate || 'tarih bilgisi yok';
-        warnBox.textContent = `Daha önce ${washHistory.length} kez yıkandı. Son yıkama: ${when}. Yeni kayıt açabilirsiniz.`;
+        warnBox.textContent = `Daha önce ${washHistory.length} kez yıkandı. Son yıkama: ${when && when !== 'tarih bilgisi yok' ? formatDateTimeForDisplay(when) : when}. Yeni kayıt açabilirsiniz.`;
         warnBox.classList.remove('hidden');
       } else if (foundLocations.length > 0) {
         warnBox.textContent = `Dikkat: "${plate}" plakası şu anda "${foundLocations.join(', ')}" bölümünde kayıtlı görünüyor.`;
@@ -3583,7 +3675,7 @@
         if (previousWashes.length) {
           const last = previousWashes[0];
           const lastWhen = last.washedAt || last.completedAt || last.deliveredAt || last.archivedDate || 'tarih bilgisi yok';
-          if (!confirm(`${plate} plakalı araç daha önce ${previousWashes.length} kez yıkanmış. Son yıkama: ${lastWhen}. Yeni yıkama kaydı açılsın mı?`)) return false;
+          if (!confirm(`${plate} plakalı araç daha önce ${previousWashes.length} kez yıkanmış. Son yıkama: ${lastWhen && lastWhen !== 'tarih bilgisi yok' ? formatDateTimeForDisplay(lastWhen) : lastWhen}. Yeni yıkama kaydı açılsın mı?`)) return false;
         }
       }
 
