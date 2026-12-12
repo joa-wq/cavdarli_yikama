@@ -1115,6 +1115,8 @@
       if (carObj.brandSegment === 'BYD') return 'BYD';
       if (carObj.vehicleCondition === 'Sıfır') return 'Sıfır';
       if (carObj.vehicleCondition === '2.El') return '2.El';
+      // Listede olmayan araçların markası bilinmez; varsayılan olarak Toyota sayılmaz.
+      if (carObj.walkIn || carObj.unscheduledWash) return 'Diğer / sınıflandırılmamış';
       return 'Toyota';
     }
 
@@ -1168,6 +1170,9 @@
       }
       if (cat === 'Hasar') {
         return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">6 • HASAR</span>';
+      }
+      if (cat === 'Diğer / sınıflandırılmamış') {
+        return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-800 border border-violet-200">LİSTE DIŞI</span>';
       }
       return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">7 • İKİNCİ EL</span>';
     }
@@ -2160,7 +2165,7 @@
         advisor: 'Listesiz araç',
         washerName: '',
         washType: 'İç + Dış',
-        priorityCategory: 'Toyota',
+        priorityCategory: 'Diğer / sınıflandırılmamış',
         urgency: 'Normal',
         urgent: false,
         waitingAtPlaza: false,
