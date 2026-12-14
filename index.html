@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V41</title>
+  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V44</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -720,6 +720,8 @@
             📥 Excel / CSV İndir
           </button>
           <button type="button" onclick="downloadFullBackup()" class="text-xs font-extrabold px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 transition cursor-pointer">🛡️ Tüm Veriyi Yedekle</button>
+          <button type="button" onclick="document.getElementById('backupRestoreInput').click()" class="text-xs font-extrabold px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer">↩ Yedekten Geri Yükle</button>
+          <input id="backupRestoreInput" type="file" accept="application/json,.json" class="hidden" onchange="restoreFullBackup(this)">
           <button
             type="button"
             onclick="toggleDeliveredHistory()"
@@ -945,8 +947,8 @@
       'Sıfır': 4,
       'Toyota': 5,
       'BYD': 5,
-      'Hasar': 6,
-      '2.El': 7
+      '2.El': 7,
+      'Hasar': 8
     };
 
     function getTodayISO() {
@@ -1040,7 +1042,12 @@
     function recordVehicleEvent(car, type, at = getCurrentDateTimeLocal()) {
       if (!car) return;
       if (!Array.isArray(car.events)) car.events = [];
-      car.events.push({ type, at });
+      const event = { type, at, actor: cloudUser?.email || 'Yerel kullanıcı' };
+      car.events.push(event);
+      if (!Array.isArray(state.auditLog)) state.auditLog = [];
+      state.auditLog.push({ ...event, carId: car.id || '', plate: car.plate || 'PLAKA YOK' });
+      // Operasyon verisini gereksiz büyütmemek için son 2.000 hareket tutulur.
+      if (state.auditLog.length > 2000) state.auditLog.splice(0, state.auditLog.length - 2000);
     }
 
     function getWaitingMinutes(car) {
@@ -1169,7 +1176,7 @@
         return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">4 • SIFIR ARAÇ</span>';
       }
       if (cat === 'Hasar') {
-        return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">6 • HASAR</span>';
+        return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">8 • HASAR (SON)</span>';
       }
       if (cat === 'Diğer / sınıflandırılmamış') {
         return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-800 border border-violet-200">LİSTE DIŞI</span>';
@@ -1193,6 +1200,7 @@
         cancelledVehicles: [],
         completedHistory: [],
         washHistory: [],
+        auditLog: [],
         operationalDate: today,
         completedVehicles: [],
         selectedAdvisorFilter: 'ALL',
@@ -1216,6 +1224,25 @@
       return removed;
     }
 
+    function ensureWashRecordIds(targetState) {
+      if (!targetState) return;
+      const lists = ['washHistory','deliveryAreaVehicles','deliveryArchive','completedVehicles','completedHistory'];
+      const idByKey = new Map();
+      const keyOf = car => `${car?.id || formatPlate(car?.plate || '')}|${car?.washCompletedAt || car?.washedAt || car?.deliveredAt || car?.completedAt || ''}|${formatPlate(car?.plate || '')}`;
+      lists.forEach(name => {
+        const list = Array.isArray(targetState[name]) ? targetState[name] : (targetState[name] = []);
+        list.forEach(car => {
+          if (!car) return;
+          const stamp = car.washCompletedAt || car.washedAt || car.deliveredAt || car.completedAt || '';
+          if (!stamp) return;
+          const key = keyOf(car);
+          if (car.washRecordId) idByKey.set(key, car.washRecordId);
+          else if (!idByKey.has(key)) idByKey.set(key, `legacy-wash-${String(car.id || 'record').replace(/[^a-zA-Z0-9_-]/g, '')}-${String(stamp).replace(/[^0-9]/g, '')}`);
+        });
+      });
+      lists.forEach(name => targetState[name].forEach(car => { if (car && idByKey.has(keyOf(car))) car.washRecordId = idByKey.get(keyOf(car)); }));
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1231,6 +1258,24 @@
         if (!Array.isArray(parsed.cancelledVehicles)) parsed.cancelledVehicles = [];
         if (!Array.isArray(parsed.completedHistory)) parsed.completedHistory = [];
         if (!Array.isArray(parsed.washHistory)) parsed.washHistory = [];
+        if (!Array.isArray(parsed.auditLog)) parsed.auditLog = [];
+        // Eski kayıtlar için aynı yıkama olayına kalıcı ve deterministik kimlik üret.
+        const legacyWashKey = (car) => `${car?.id || formatPlate(car?.plate || '')}|${car?.washCompletedAt || car?.washedAt || car?.deliveredAt || car?.completedAt || ''}|${formatPlate(car?.plate || '')}`;
+        const legacyWashIds = new Map();
+        const allWashLists = [parsed.washHistory, parsed.deliveryAreaVehicles, parsed.deliveryArchive, parsed.completedVehicles, parsed.completedHistory];
+        allWashLists.forEach(list => (Array.isArray(list) ? list : []).forEach(car => {
+          if (!car) return;
+          const stamp = car.washCompletedAt || car.washedAt || car.deliveredAt || car.completedAt || '';
+          if (!stamp) return;
+          const key = legacyWashKey(car);
+          if (car.washRecordId) legacyWashIds.set(key, car.washRecordId);
+          else if (!legacyWashIds.has(key)) legacyWashIds.set(key, `legacy-wash-${String(car.id || 'record').replace(/[^a-zA-Z0-9_-]/g, '')}-${String(stamp).replace(/[^0-9]/g, '')}`);
+        }));
+        allWashLists.forEach(list => (Array.isArray(list) ? list : []).forEach(car => {
+          if (!car) return;
+          const key = legacyWashKey(car);
+          if (legacyWashIds.has(key)) car.washRecordId = legacyWashIds.get(key);
+        }));
         // Eski sürümlerde tamamlanan araçları da geçmiş listesine dahil et.
         const knownWashIds = new Set(parsed.washHistory.map(x => `${x.id || ''}|${x.washedAt || ''}|${formatPlate(x.plate)}`));
         [...parsed.completedHistory, ...parsed.completedVehicles].forEach(car => {
@@ -1300,6 +1345,9 @@
     let cloudReady = false;
     let cloudSaveTimer = null;
     let cloudChannel = null;
+    let cloudVersion = null;
+    let cloudDirty = false;
+    let cloudWriteBlocked = false;
     let applyingRemoteState = false;
     let publicBoardChannel = null;
     let publicLastPollAt = 0;
@@ -1347,6 +1395,7 @@
       empty.cancelledVehicles = [];
       empty.completedHistory = [];
       empty.washHistory = [];
+      empty.auditLog = [];
       empty.operationalDate = getTodayISO();
       empty.selectedAdvisorFilter = 'ALL';
       empty.showDeliveredHistory = true;
@@ -1354,23 +1403,50 @@
     }
 
     function scheduleCloudSave() {
-      if (!supabaseClient || !cloudUser || applyingRemoteState) return;
+      if (!supabaseClient || !cloudUser || applyingRemoteState || cloudWriteBlocked) return;
+      cloudDirty = true;
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(pushCloudState, 500);
     }
 
     async function pushCloudState() {
-      if (!supabaseClient || !cloudUser || IS_PUBLIC_VIEW || applyingRemoteState) return;
+      if (!supabaseClient || !cloudUser || IS_PUBLIC_VIEW || applyingRemoteState || cloudWriteBlocked || !cloudDirty) return;
       try {
-        const { error } = await supabaseClient.from('app_state').upsert({
-          id: 1, state: state, updated_at: new Date().toISOString(), updated_by: cloudUser.id
-        }, { onConflict: 'id' });
-        if (error) throw error;
+        const nextUpdatedAt = new Date().toISOString();
+        const payload = { state: state, updated_at: nextUpdatedAt, updated_by: cloudUser.id };
+        if (!cloudVersion) {
+          const current = await supabaseClient.from('app_state').select('updated_at').eq('id', 1).maybeSingle();
+          if (current.error) throw current.error;
+          cloudVersion = current.data?.updated_at || null;
+        }
+        let result;
+        if (cloudVersion) {
+          // Atomik compare-and-swap: başka kullanıcı satırı değiştirdiyse eski sürümün üzerine yazma.
+          result = await supabaseClient.from('app_state').update(payload).eq('id', 1).eq('updated_at', cloudVersion).select('updated_at').maybeSingle();
+          if (result.error) throw result.error;
+          if (!result.data) {
+            cloudWriteBlocked = true;
+            setCloudStatus('Senkron çakışması • yerel veriyi yedekleyin', 'bad');
+            showToast('Başka bir kullanıcı aynı anda değişiklik yaptı. Veriniz bu cihazda korundu; buluta otomatik yazma durduruldu. JSON yedeği alın ve kayıtları karşılaştırın.', 'warning');
+            return;
+          }
+        } else {
+          // İlk kayıt: çakışan ikinci ekleme hata verir; mevcut kayıt ezilmez.
+          result = await supabaseClient.from('app_state').insert({ id: 1, ...payload }).select('updated_at').maybeSingle();
+          if (result.error) {
+            cloudWriteBlocked = true;
+            setCloudStatus('İlk kayıt çakıştı • yedek alın', 'bad');
+            showToast('Bulutta eş zamanlı ilk kayıt çakıştı. Yerel veriniz korundu; otomatik yazma durduruldu.', 'warning');
+            return;
+          }
+        }
+        cloudVersion = result.data?.updated_at || nextUpdatedAt;
+        cloudDirty = false;
         setCloudStatus(`Buluta kaydedildi • ${new Date().toLocaleTimeString('tr-TR', {hour12:false})}`, 'ok');
       } catch (error) {
         setCloudStatus('Bulut kaydı başarısız • yedek alın', 'bad');
         console.error('Supabase kayıt hatası:', error.message || error);
-        showToast('Bulut kaydı başarısız. Veriyi JSON olarak yedekleyin.', 'warning');
+        showToast('Bulut kaydı başarısız. Yerel veriniz korunuyor; JSON yedeği alın.', 'warning');
       }
     }
 
@@ -1380,13 +1456,19 @@
       if (data && data.state) {
         applyingRemoteState = true;
         state = data.state;
+        cloudVersion = data.updated_at || null;
+        cloudDirty = false;
+        cloudWriteBlocked = false;
+        if (!Array.isArray(state.auditLog)) state.auditLog = [];
+        ensureWashRecordIds(state);
         const removedDemoVehicles = removeDemoVehiclesFromState(state);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         renderAll();
         applyingRemoteState = false;
-        if (removedDemoVehicles) await pushCloudState();
+        if (removedDemoVehicles) { cloudDirty = true; await pushCloudState(); }
         return true;
       }
+      cloudVersion = null;
       return false;
     }
 
@@ -1395,11 +1477,25 @@
       cloudChannel = supabaseClient.channel('cavdarli-yikama-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.1' }, payload => {
           if (payload.new && payload.new.state) {
+            if (payload.new.updated_by && cloudUser && payload.new.updated_by === cloudUser.id) {
+              cloudVersion = payload.new.updated_at || cloudVersion;
+              return;
+            }
+            if (cloudDirty) {
+              cloudWriteBlocked = true;
+              setCloudStatus('Senkron çakışması • yerel veriyi yedekleyin', 'bad');
+              showToast('Başka bir kullanıcı güncelleme yaptı. Bu cihazdaki değişiklikler korunuyor; otomatik senkron durduruldu.', 'warning');
+              return;
+            }
             const previousPublicState = state;
             const nextPublicState = payload.new.state;
             notifyPublicBoardChanges(previousPublicState, nextPublicState);
             applyingRemoteState = true;
             state = nextPublicState;
+            cloudVersion = payload.new.updated_at || cloudVersion;
+            cloudDirty = false;
+            if (!Array.isArray(state.auditLog)) state.auditLog = [];
+            ensureWashRecordIds(state);
             const removedDemoVehicles = removeDemoVehiclesFromState(state);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
             renderAll();
@@ -1899,7 +1995,11 @@
       }
       const entry = undoStack.pop();
       try {
+        const auditBeforeUndo = Array.isArray(state.auditLog) ? [...state.auditLog] : [];
         state = JSON.parse(entry.snapshot);
+        state.auditLog = auditBeforeUndo;
+        state.auditLog.push({ type: 'undo', at: getCurrentDateTimeLocal(), actor: cloudUser?.email || 'Yerel kullanıcı', plate: '', carId: '', detail: entry.label });
+        if (state.auditLog.length > 2000) state.auditLog.splice(0, state.auditLog.length - 2000);
         saveState();
         renderAll();
         updateUndoButtonUI();
@@ -1961,7 +2061,14 @@
 
     function sortWaitingQueue() {
       state.waitingQueue.sort((a, b) => {
-        // Operatör manuel sıra verdiyse bu sıra algoritmik önceliklerin önüne geçer.
+        // Hasar kategorisi, manuel sıra ve teslim saati istisnalarından bağımsız olarak
+        // normal bekleme kuyruğunun en sonunda tutulur. Hasar araçları kendi arasında
+        // manuel sıralanabilir.
+        const hasarA = normalizePriorityCategory(a.priorityCategory, a) === 'Hasar';
+        const hasarB = normalizePriorityCategory(b.priorityCategory, b) === 'Hasar';
+        if (hasarA !== hasarB) return hasarA ? 1 : -1;
+
+        // Operatör manuel sıra verdiyse diğer kategorilerde bu sıra algoritmik önceliklerin önüne geçer.
         const manualA = Number.isFinite(a.manualOrder) ? a.manualOrder : Number.POSITIVE_INFINITY;
         const manualB = Number.isFinite(b.manualOrder) ? b.manualOrder : Number.POSITIVE_INFINITY;
         if (manualA !== manualB) return manualA - manualB;
@@ -2141,6 +2248,7 @@
       const bay = state.bays.find((b) => b.slotId === slotId);
       if (!bay || !bay.vehicle) return;
       bay.vehicle.washerName = String(value || '').trim();
+      recordVehicleEvent(bay.vehicle, 'washer_assigned', getCurrentDateTimeLocal());
       saveState();
       showToast(`${bay.name}: yıkayan personel kaydedildi.`, 'success');
     }
@@ -2913,6 +3021,35 @@
         }
         dailyRows = `<div class="mt-4"><h4 class="text-xs font-extrabold text-slate-700 mb-1">Günlük dağılım</h4>${rows.join('')}</div>`;
       }
+      const average = values => values.length ? Math.round(values.reduce((a,b)=>a+b,0) / values.length) : 0;
+      const durationValues = records.map(r => r.washDurationMinutes != null ? Number(r.washDurationMinutes) : getWashDurationMinutes(r)).filter(v => v != null && Number.isFinite(v) && v >= 0);
+      const waitValues = records.map(r => r.washWaitMinutes == null ? null : Number(r.washWaitMinutes)).filter(v => v != null && Number.isFinite(v) && v >= 0);
+      const byWasher = new Map();
+      const byBay = new Map();
+      records.forEach(r => {
+        const washer = String(r.washerName || 'Personel belirtilmedi');
+        const bay = String(r.washBayName || 'Peron bilgisi yok');
+        byWasher.set(washer, (byWasher.get(washer) || 0) + 1);
+        byBay.set(bay, (byBay.get(bay) || 0) + 1);
+      });
+      const performanceRows = (map, title) => `<div class="mt-3"><h4 class="text-xs font-extrabold text-slate-700 mb-1">${title}</h4>${[...map.entries()].sort((a,b)=>b[1]-a[1]).map(([name,count])=>`<div class="flex justify-between gap-2 py-1.5 border-b border-slate-100 text-xs"><span>${escapeHtml(name)}</span><strong>${count} işlem</strong></div>`).join('') || '<p class="text-xs text-slate-400">Kayıt yok</p>'}</div>`;
+      const duplicateIds = new Set();
+      const seenIds = new Set();
+      (state.washHistory || []).forEach(r => { if (r?.washRecordId) { if (seenIds.has(r.washRecordId)) duplicateIds.add(r.washRecordId); seenIds.add(r.washRecordId); } });
+      const missingIds = (state.washHistory || []).filter(r => r && !r.washRecordId).length;
+      const missingTimes = (state.washHistory || []).filter(r => r && !getWashCompletionTimestamp(r)).length;
+      const auditIssues = duplicateIds.size + missingIds + missingTimes;
+      const auditLabel = auditIssues ? `${auditIssues} kontrol edilmesi gereken kayıt` : 'Temel kayıt kontrolleri sorunsuz';
+      const auditColor = auditIssues ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900';
+      const recentAudit = (state.auditLog || []).slice(-15).reverse();
+      const auditRows = recentAudit.map(e => `<div class="py-1.5 border-b border-slate-100 text-[11px]"><strong>${escapeHtml(e.plate || 'Araç')}</strong> • ${escapeHtml(e.type || 'İşlem')}<div class="text-slate-500">${escapeHtml(formatDateTimeForDisplay(e.at))} • ${escapeHtml(e.actor || 'Kullanıcı bilgisi yok')}</div></div>`).join('');
+      const activeBayCount = (state.bays || []).filter(b => b && b.vehicle).length;
+      const detailPanels = `<div class="mt-4 space-y-3">
+        <div class="rounded-xl border ${auditColor} p-3"><div class="font-extrabold text-xs">Gün sonu veri kontrolü</div><div class="text-xs mt-1">${auditLabel}</div><div class="text-[10px] mt-1 opacity-80">Yinelenen işlem kimliği: ${duplicateIds.size} • Kimliği eksik: ${missingIds} • Tarihi eksik: ${missingTimes}</div><div class="text-[10px] mt-1 opacity-80">Hâlâ sırada: ${(state.waitingQueue || []).length} • Peronda: ${activeBayCount} • Teslim alanında: ${(state.deliveryAreaVehicles || []).length} • İleri tarihli: ${(state.scheduledVehicles || []).length}</div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs font-extrabold">Ortalama yıkama süresi</div><div class="text-xl font-black">${durationValues.length ? average(durationValues) + ' dk' : '—'}</div></div><div class="rounded-xl border border-slate-200 p-3"><div class="text-xs font-extrabold">Ortalama sıra bekleme</div><div class="text-xl font-black">${waitValues.length ? average(waitValues) + ' dk' : '—'}</div></div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${performanceRows(byWasher,'Yıkayan personele göre')}${performanceRows(byBay,'Perona göre')}</div>
+        <details class="rounded-xl border border-slate-200 p-3"><summary class="cursor-pointer text-xs font-extrabold">Son 15 işlem hareketi</summary><div class="mt-2">${auditRows || '<p class="text-xs text-slate-400">Henüz işlem geçmişi yok.</p>'}</div></details>
+      </div>`;
       result.innerHTML = `
         <div class="rounded-2xl bg-slate-900 text-white p-4 mb-3">
           <div class="text-[11px] font-bold tracking-wide text-slate-300">${periodLabel}</div>
@@ -2925,6 +3062,7 @@
           ${other ? card('Diğer',other,'violet') : ''}
         </div>
         ${dailyRows}
+        ${detailPanels}
         <p class="text-[10px] text-slate-500 mt-3">Aynı araç tekrar yıkanırsa her tamamlanan yıkama ayrı sayılır. Sırada veya peronda bekleyen araçlar sayılmaz.</p>`;
     }
 
@@ -3028,7 +3166,7 @@
       const nextCar = state.waitingQueue.shift();
       nextCar.enteredBayAt = Date.now();
       nextCar.washStartedAt = getCurrentDateTimeLocal();
-      if (!nextCar.washQueueAt) nextCar.washQueueAt = nextCar.washStartedAt;
+      if (!nextCar.washQueueAt) nextCar.washQueueAt = nextCar.acceptedAt || nextCar.washStartedAt;
       recordVehicleEvent(nextCar, 'wash_started', nextCar.washStartedAt);
       delete nextCar.carryoverPriority; delete nextCar.carryoverOrder; delete nextCar.carryoverDate;
       bay.vehicle = nextCar;
@@ -3049,7 +3187,7 @@
       const [car] = state.waitingQueue.splice(idx, 1);
       car.enteredBayAt = Date.now();
       car.washStartedAt = getCurrentDateTimeLocal();
-      if (!car.washQueueAt) car.washQueueAt = car.washStartedAt;
+      if (!car.washQueueAt) car.washQueueAt = car.acceptedAt || car.washStartedAt;
       recordVehicleEvent(car, 'wash_started', car.washStartedAt);
       delete car.carryoverPriority; delete car.carryoverOrder; delete car.carryoverDate;
       emptyBay.vehicle = car;
@@ -3088,15 +3226,23 @@
       if (!bay || !bay.vehicle) return;
       recordUndoSnapshot(`${bay.vehicle.plate} yıkama tamamlama`);
       const washCompletedAt = getCurrentDateTimeLocal();
+      const washRecordId = `wash-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
+      const washStartedAt = bay.vehicle.washStartedAt || '';
+      const durationMinutes = washStartedAt ? Math.max(0, Math.round((new Date(washCompletedAt).getTime() - new Date(washStartedAt).getTime()) / 60000)) : null;
       const finishedCar = {
         ...bay.vehicle,
-        washedAt: washCompletedAt,
+        washRecordId,
+        washBayName: bay.name,
+        washStartedAt,
         washCompletedAt,
+        washedAt: washCompletedAt,
+        washDurationMinutes: Number.isFinite(durationMinutes) ? durationMinutes : null,
+        washWaitMinutes: (() => { const q = new Date(bay.vehicle.washQueueAt || bay.vehicle.acceptedAt || '').getTime(); const st = new Date(washStartedAt).getTime(); return Number.isFinite(q) && Number.isFinite(st) && st >= q ? Math.round((st-q)/60000) : null; })(),
         washCount: getWashHistoryForPlate(bay.vehicle.plate).length + 1
       };
       recordVehicleEvent(finishedCar, 'wash_completed', washCompletedAt);
       state.washHistory = Array.isArray(state.washHistory) ? state.washHistory : [];
-      state.washHistory.push({ ...finishedCar, washRecordId: `wash-${Date.now()}-${Math.random().toString(36).slice(2,7)}` });
+      state.washHistory.push({ ...finishedCar });
       delete finishedCar.carryoverPriority;
       delete finishedCar.carryoverOrder;
       delete finishedCar.carryoverDate;
@@ -3814,6 +3960,33 @@
         document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
         showToast('Tüm operasyon verisi JSON yedeği olarak indirildi.', 'success');
       } catch (e) { console.error('Yedek oluşturulamadı:', e); showToast('Yedek oluşturulamadı.', 'warning'); }
+    }
+
+    async function restoreFullBackup(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const restored = parsed?.state || parsed;
+        if (!restored || !Array.isArray(restored.bays) || !Array.isArray(restored.waitingQueue)) {
+          throw new Error('Yedek dosyasının yapısı geçerli değil.');
+        }
+        if (!confirm('Mevcut operasyon verisi seçtiğiniz yedekle değiştirilecek. Önce mevcut verinin JSON yedeğini indirin. Devam edilsin mi?')) return;
+        recordUndoSnapshot('Yedekten geri yükleme öncesi');
+        state = restored;
+        if (!Array.isArray(state.auditLog)) state.auditLog = [];
+        ensureWashRecordIds(state);
+        state.auditLog.push({ type: 'backup_restored', at: getCurrentDateTimeLocal(), actor: cloudUser?.email || 'Yerel kullanıcı', plate: '', carId: '', detail: file.name });
+        if (state.auditLog.length > 2000) state.auditLog.splice(0, state.auditLog.length - 2000);
+        saveState();
+        renderAll();
+        showToast('Yedek başarıyla geri yüklendi. Bulut senkronizasyon durumunu kontrol edin.', 'success');
+      } catch (error) {
+        console.error('Yedek geri yükleme hatası:', error);
+        showToast('Yedek geri yüklenemedi: ' + (error.message || 'Dosya okunamadı.'), 'warning');
+      } finally {
+        if (input) input.value = '';
+      }
     }
 
     function exportDailyReportCSV() {
