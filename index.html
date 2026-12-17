@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V44</title>
+  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V45</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1350,6 +1350,9 @@
     let cloudUser = null;
     let cloudReady = false;
     let cloudSaveTimer = null;
+    let cloudSaveInFlight = false;
+    let cloudChangeSeq = 0;
+    let cloudRetryDelayMs = 1000;
     let cloudChannel = null;
     let cloudVersion = null;
     let cloudDirty = false;
@@ -1408,51 +1411,109 @@
       return empty;
     }
 
+    // Tek yönetici yazma akışı: hızlı ardışık işlemler tek bir sıraya alınır.
+    // Debounce yalnızca aynı anda yapılan değişiklikleri birleştirir; 3 sn bekleme gerektirmez.
     function scheduleCloudSave() {
       if (!supabaseClient || !cloudUser || applyingRemoteState || cloudWriteBlocked) return;
       cloudDirty = true;
+      cloudChangeSeq++;
       clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(pushCloudState, 500);
+      cloudSaveTimer = setTimeout(pushCloudState, 250);
     }
 
     async function pushCloudState() {
       if (!supabaseClient || !cloudUser || IS_PUBLIC_VIEW || applyingRemoteState || cloudWriteBlocked || !cloudDirty) return;
+      // Önceki ağ yazımı bitmeden ikinci bir yazım başlatma.
+      if (cloudSaveInFlight) return;
+      cloudSaveInFlight = true;
+      clearTimeout(cloudSaveTimer);
+      const saveSeq = cloudChangeSeq;
+      let snapshot;
+      let retryAfterFailure = false;
       try {
+        // İstek gövdesi işlem sürerken değişmesin; yeni değişiklikler sonraki yazıma kalsın.
+        snapshot = JSON.parse(JSON.stringify(state));
         const nextUpdatedAt = new Date().toISOString();
-        const payload = { state: state, updated_at: nextUpdatedAt, updated_by: cloudUser.id };
+        const payload = { state: snapshot, updated_at: nextUpdatedAt, updated_by: cloudUser.id };
+
         if (!cloudVersion) {
-          const current = await supabaseClient.from('app_state').select('updated_at').eq('id', 1).maybeSingle();
+          const current = await supabaseClient.from('app_state').select('updated_at, updated_by').eq('id', 1).maybeSingle();
           if (current.error) throw current.error;
           cloudVersion = current.data?.updated_at || null;
         }
-        let result;
-        if (cloudVersion) {
-          // Atomik compare-and-swap: başka kullanıcı satırı değiştirdiyse eski sürümün üzerine yazma.
-          result = await supabaseClient.from('app_state').update(payload).eq('id', 1).eq('updated_at', cloudVersion).select('updated_at').maybeSingle();
-          if (result.error) throw result.error;
-          if (!result.data) {
+
+        let result = null;
+        let saved = false;
+        // Aynı yönetici hesabından gelen olası eski sekme/önceki istek güncellemesini
+        // en fazla iki kez sürüm yenileyerek karşıla. Başka yöneticiye ait değişiklikte dur.
+        for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+          if (cloudVersion) {
+            result = await supabaseClient.from('app_state').update(payload)
+              .eq('id', 1).eq('updated_at', cloudVersion).select('updated_at').maybeSingle();
+            if (result.error) throw result.error;
+            if (result.data) {
+              cloudVersion = result.data.updated_at || nextUpdatedAt;
+              saved = true;
+              break;
+            }
+            const latest = await supabaseClient.from('app_state')
+              .select('updated_at, updated_by').eq('id', 1).maybeSingle();
+            if (latest.error) throw latest.error;
+            if (latest.data?.updated_at && latest.data.updated_by === cloudUser.id) {
+              cloudVersion = latest.data.updated_at;
+              continue;
+            }
             cloudWriteBlocked = true;
-            setCloudStatus('Senkron çakışması • yerel veriyi yedekleyin', 'bad');
-            showToast('Başka bir kullanıcı aynı anda değişiklik yaptı. Veriniz bu cihazda korundu; buluta otomatik yazma durduruldu. JSON yedeği alın ve kayıtları karşılaştırın.', 'warning');
-            return;
-          }
-        } else {
-          // İlk kayıt: çakışan ikinci ekleme hata verir; mevcut kayıt ezilmez.
-          result = await supabaseClient.from('app_state').insert({ id: 1, ...payload }).select('updated_at').maybeSingle();
-          if (result.error) {
+            setCloudStatus('Başka yönetici değişikliği • kontrol gerekli', 'bad');
+            showToast('Bulutta farklı bir yönetici değişikliği algılandı. Yerel veriniz korundu; güvenliğiniz için otomatik yazma durduruldu.', 'warning');
+            break;
+          } else {
+            result = await supabaseClient.from('app_state')
+              .insert({ id: 1, ...payload }).select('updated_at').maybeSingle();
+            if (!result.error && result.data) {
+              cloudVersion = result.data.updated_at || nextUpdatedAt;
+              saved = true;
+              break;
+            }
+            // İlk kayıt başka bir sekme/istek tarafından oluşturulmuş olabilir.
+            const latest = await supabaseClient.from('app_state')
+              .select('updated_at, updated_by').eq('id', 1).maybeSingle();
+            if (latest.error) throw latest.error;
+            if (latest.data?.updated_at && latest.data.updated_by === cloudUser.id) {
+              cloudVersion = latest.data.updated_at;
+              continue;
+            }
+            if (result.error) throw result.error;
             cloudWriteBlocked = true;
-            setCloudStatus('İlk kayıt çakıştı • yedek alın', 'bad');
-            showToast('Bulutta eş zamanlı ilk kayıt çakıştı. Yerel veriniz korundu; otomatik yazma durduruldu.', 'warning');
-            return;
+            setCloudStatus('İlk kayıt çakıştı • kontrol gerekli', 'bad');
+            showToast('İlk bulut kaydı başka bir yönetici tarafından oluşturulmuş. Yerel veriniz korundu; otomatik yazma durduruldu.', 'warning');
+            break;
           }
         }
-        cloudVersion = result.data?.updated_at || nextUpdatedAt;
-        cloudDirty = false;
-        setCloudStatus(`Buluta kaydedildi • ${new Date().toLocaleTimeString('tr-TR', {hour12:false})}`, 'ok');
+
+        if (saved) {
+          // Yazım sırasında yeni bir işlem geldiyse dirty bayrağını kaldırma.
+          cloudDirty = cloudChangeSeq !== saveSeq;
+          cloudRetryDelayMs = 1000;
+          setCloudStatus(`Buluta kaydedildi • ${new Date().toLocaleTimeString('tr-TR', {hour12:false})}`, 'ok');
+        } else if (!cloudWriteBlocked) {
+          cloudDirty = true;
+          setCloudStatus('Bulut kaydı tekrar denenecek', 'neutral');
+        }
       } catch (error) {
-        setCloudStatus('Bulut kaydı başarısız • yedek alın', 'bad');
+        cloudDirty = true;
+        retryAfterFailure = true;
+        cloudRetryDelayMs = Math.min(cloudRetryDelayMs * 2, 15000);
+        setCloudStatus('Bulut kaydı başarısız • yeniden denenecek', 'bad');
         console.error('Supabase kayıt hatası:', error.message || error);
-        showToast('Bulut kaydı başarısız. Yerel veriniz korunuyor; JSON yedeği alın.', 'warning');
+        showToast('Bulut kaydı tamamlanamadı. Yerel veriniz korundu; bağlantı düzelince tekrar denenecek.', 'warning');
+      } finally {
+        cloudSaveInFlight = false;
+        // Yazım sürerken yeni işlem yapıldıysa son güncel durumu hemen sıraya al.
+        if (cloudDirty && !cloudWriteBlocked && cloudReady && cloudUser) {
+          clearTimeout(cloudSaveTimer);
+          cloudSaveTimer = setTimeout(pushCloudState, retryAfterFailure ? cloudRetryDelayMs : 150);
+        }
       }
     }
 
@@ -1465,6 +1526,8 @@
         cloudVersion = data.updated_at || null;
         cloudDirty = false;
         cloudWriteBlocked = false;
+        cloudChangeSeq = 0;
+        clearTimeout(cloudSaveTimer);
         if (!Array.isArray(state.auditLog)) state.auditLog = [];
         ensureWashRecordIds(state);
         const removedDemoVehicles = removeDemoVehiclesFromState(state);
@@ -1592,6 +1655,8 @@
           else {
             try { state = JSON.parse(saved); } catch (_) { state = makeEmptyState(); }
           }
+          cloudDirty = true;
+          cloudChangeSeq++;
           await pushCloudState();
           renderAll();
         }
