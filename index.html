@@ -634,11 +634,11 @@
           <span class="font-extrabold text-slate-700 mr-1">Öncelik Sıralaması:</span>
           <span class="px-2 py-0.5 rounded-md font-extrabold bg-red-600 text-white">1. Hemen Yıkansın</span>
           <span class="text-slate-400 font-bold">›</span>
-          <span class="px-2 py-0.5 rounded-md font-extrabold bg-slate-900 text-amber-300">2. Lexus</span>
+          <span class="px-2 py-0.5 rounded-md font-extrabold bg-slate-900 text-amber-300">2. Express</span>
           <span class="text-slate-400 font-bold">›</span>
-          <span class="px-2 py-0.5 rounded-md font-extrabold bg-amber-500 text-white">3. Express</span>
+          <span class="px-2 py-0.5 rounded-md font-extrabold bg-emerald-600 text-white">3. Plazada Bekleyen</span>
           <span class="text-slate-400 font-bold">›</span>
-          <span class="px-2 py-0.5 rounded-md font-extrabold bg-emerald-600 text-white">4. Plazada Bekleyen</span>
+          <span class="px-2 py-0.5 rounded-md font-extrabold bg-slate-900 text-amber-300">4. Lexus</span>
           <span class="text-slate-400 font-bold">=</span>
           <span class="px-2 py-0.5 rounded-md font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">4. Sıfır Araç</span>
           <span class="text-slate-400 font-bold">›</span>
@@ -2238,9 +2238,25 @@
       if (state.manualOrderSignature && state.manualOrderSignature !== materialSignature) clearManualQueueOrder();
 
       state.waitingQueue.sort((a, b) => {
-        const hasarA = normalizePriorityCategory(a.priorityCategory, a) === 'Hasar';
-        const hasarB = normalizePriorityCategory(b.priorityCategory, b) === 'Hasar';
+        const catA = normalizePriorityCategory(a.priorityCategory, a);
+        const catB = normalizePriorityCategory(b.priorityCategory, b);
+        const hasarA = catA === 'Hasar';
+        const hasarB = catB === 'Hasar';
+        // Hasar her koşulda en altta kalır; Hemen Yıkansın, Express ve Plazada Bekleyen bunun dışındaki tüm grupların önündedir.
         if (hasarA !== hasarB) return hasarA ? 1 : -1;
+
+        // Özel operasyon öncelikleri teslimat saatinden bağımsızdır:
+        // 1) Hemen Yıkansın  2) Express  3) Plazada Bekleyen.
+        // Bu üç grubun kendi içindeki teslimat ve manuel sıralama kuralları aşağıda korunur.
+        const specialRank = car => {
+          if (isUrgentCar(car)) return 1;
+          if (isExpressCar(car) || normalizePriorityCategory(car.priorityCategory, car) === 'Express') return 2;
+          if (car.waitingAtPlaza || normalizePriorityCategory(car.priorityCategory, car) === 'Plazada Bekleyen') return 3;
+          return 4;
+        };
+        const specialA = specialRank(a);
+        const specialB = specialRank(b);
+        if (specialA !== specialB) return specialA - specialB;
 
         const riskA = getDeliveryRiskInfo(a, waitSnapshot.get(String(a.id)) || 0);
         const riskB = getDeliveryRiskInfo(b, waitSnapshot.get(String(b.id)) || 0);
