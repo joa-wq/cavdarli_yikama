@@ -613,7 +613,7 @@
           <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Yıkama Peronları (4 Peron)</h2>
           <span id="activeBayBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0 / 4 Dolu</span>
         </div>
-        <span class="text-xs font-semibold text-slate-500">${IS_PUBLIC_VIEW ? "Yıkanan araçların güncel konumu" : "BYD, Toyota ve Lexus teslim alanına; 2. El, Sıfır ve Hasar araçları doğrudan tamamlandı kaydına geçer"}</span>
+        <span class="text-xs font-semibold text-slate-500">Yıkanan araçların güncel konumu</span>
       </div>
       <div id="baysContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
     </div>
@@ -624,7 +624,7 @@
         <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Sıradaki Bekleyenler</h2>
-            <p class="text-[11px] text-slate-500 font-medium">${IS_PUBLIC_VIEW ? "Araçların güncel bekleme sırası" : "Teslimat aciliyeti ve operasyon önceliğine göre otomatik sıralanır"}</p>
+            <p class="text-[11px] text-slate-500 font-medium">Araçların güncel bekleme sırası</p>
           </div>
           <span id="queueHeaderBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">0 Araç</span>
         </div>
@@ -665,7 +665,7 @@
         <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 bg-emerald-50/60">
           <div>
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-emerald-950">Teslim Alanı • Yıkamadan Çıkan Araçlar</h2>
-            <p class="text-[11px] text-emerald-800 font-medium">${IS_PUBLIC_VIEW ? "Yıkaması tamamlanıp teslim alanına alınan araçlar" : "Perondan çıkan araçlar burada 2 saat görünür; süre dolunca geçmişe otomatik taşınır"}</p>
+            <p class="text-[11px] text-emerald-800 font-medium">Yıkaması tamamlanıp teslim alanına alınan araçlar</p>
           </div>
           <div class="flex items-center gap-2"><span id="deliveryHeaderBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">0 Araç Hazır</span><button type="button" onclick="toggleDeliveryArchive()" class="text-xs font-bold px-3 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-900">Teslimat Geçmişini Gör</button></div>
         </div>
@@ -1179,7 +1179,7 @@
         return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">4 • SIFIR ARAÇ</span>';
       }
       if (cat === 'Hasar') {
-        return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">8 • HASAR (SON)</span>';
+        return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200">8 • HASAR</span>';
       }
       if (cat === 'Diğer / sınıflandırılmamış') {
         return '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-800 border border-violet-200">LİSTE DIŞI</span>';
