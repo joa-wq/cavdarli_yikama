@@ -2943,6 +2943,42 @@
       const listContainer = document.getElementById('deliveryAreaList');
       if (!listContainer) return;
 
+      // Danışman ekranında teslim listesi, gün boyunca tamamlanan TÜM yıkama işlemlerini gösterir.
+      // 2 saatlik teslim alanı arşiv süresinden bağımsızdır; kayıtlar mesai boyunca görünür.
+      if (IS_PUBLIC_VIEW) {
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const shiftStart = new Date(`${todayKey}T08:30:00`).getTime();
+        const shiftEnd = new Date(`${todayKey}T18:00:00`).getTime();
+        const dailyWashRecords = (Array.isArray(state.washHistory) ? state.washHistory : [])
+          .map(car => ({ car, completed: car.washCompletedAt || car.washedAt || car.completedAt || car.deliveredAt || '' }))
+          .filter(item => {
+            const stamp = item.completed ? new Date(item.completed).getTime() : NaN;
+            return Number.isFinite(stamp) && stamp >= shiftStart && stamp <= shiftEnd;
+          })
+          .sort((a,b) => new Date(a.completed).getTime() - new Date(b.completed).getTime());
+        const timeOnly = value => value ? new Date(value).toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) : '-';
+        if (!dailyWashRecords.length) {
+          listContainer.innerHTML = `<div class="p-8 text-center text-xs font-medium text-slate-400">Bugün henüz yıkaması tamamlanan araç bulunmuyor.</div>`;
+        } else {
+          listContainer.innerHTML = `
+            <div class="sticky top-0 z-10 grid grid-cols-[1.2fr_.8fr_.7fr_1fr] gap-2 px-3 py-2 bg-slate-100 text-[10px] font-extrabold text-slate-600 uppercase">
+              <span>Plaka</span><span>Kabul</span><span>Sıra</span><span>Yıkama bitiş</span>
+            </div>
+            ${dailyWashRecords.map(({car, completed}, index) => `
+              <div class="grid grid-cols-[1.2fr_.8fr_.7fr_1fr] items-center gap-2 px-3 py-3 border-b border-slate-100 text-xs">
+                <strong class="font-black text-slate-900 tracking-tight">${escapeHtml(formatPlate(car.plate || '-'))}</strong>
+                <span class="font-semibold text-slate-600">${escapeHtml(timeOnly(car.acceptedAt || car.createdAt))}</span>
+                <span class="font-extrabold text-slate-700">${index + 1}.</span>
+                <strong class="font-bold text-emerald-700">${escapeHtml(timeOnly(completed))}</strong>
+              </div>
+            `).join('')}
+            <div class="px-3 py-2 bg-slate-50 text-[10px] font-bold text-slate-500">Bugün tamamlanan toplam yıkama: ${dailyWashRecords.length} • Mesai: 08:30–18:00</div>
+          `;
+        }
+        return;
+      }
+
       if (count === 0) {
         listContainer.innerHTML = `
           <div class="p-8 text-center text-xs font-medium text-slate-400">
@@ -3337,7 +3373,7 @@
     }
 
     function renderAll() {
-      archiveExpiredDeliveryVehicles();
+      if (!IS_PUBLIC_VIEW) archiveExpiredDeliveryVehicles();
       renderBays();
       renderQueue();
       renderDeliveryArea();
@@ -4447,7 +4483,7 @@
         renderAll();
       }, 15000);
     });
-      setInterval(() => { if (archiveExpiredDeliveryVehicles()) renderAll(); }, 30000);
+      setInterval(() => { if (!IS_PUBLIC_VIEW && archiveExpiredDeliveryVehicles()) renderAll(); }, 30000);
 
 </script>
 </body>
