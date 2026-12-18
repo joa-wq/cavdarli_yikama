@@ -192,27 +192,27 @@
 
 
     /* Gerçek Türkiye plakası görünümü: koyu tema kuralları plakayı karartamaz. */
-    #baysContainer .turkish-license-plate {
+    #baysContainer .turkish-license-plate, #deliveryAreaList .turkish-license-plate {
       display: inline-flex !important; align-items: stretch !important; overflow: hidden !important;
       min-height: 36px !important; border: 2px solid #d1d5db !important; border-radius: 6px !important;
       background: #ffffff !important; color: #111827 !important; box-shadow: 0 2px 5px rgba(0,0,0,.28) !important;
       vertical-align: middle !important; line-height: 1 !important;
     }
-    #baysContainer .turkish-license-country {
+    #baysContainer .turkish-license-country, #deliveryAreaList .turkish-license-country {
       display: flex !important; align-items: center !important; justify-content: center !important;
       min-width: 23px !important; padding: 0 4px !important; background: #164b9a !important;
       color: #ffffff !important; font-size: 9px !important; font-weight: 900 !important; letter-spacing: .02em !important;
       border-right: 1px solid #d1d5db !important;
     }
-    #baysContainer .turkish-license-number {
+    #baysContainer .turkish-license-number, #deliveryAreaList .turkish-license-number {
       display: flex !important; align-items: center !important; padding: 0 10px !important;
       background: #ffffff !important; color: #111111 !important; font-size: 17px !important;
       font-weight: 900 !important; letter-spacing: .075em !important; white-space: nowrap !important;
       text-shadow: none !important;
     }
     @media (max-width: 767px) {
-      #baysContainer .turkish-license-plate { min-height: 38px !important; }
-      #baysContainer .turkish-license-number { font-size: 17px !important; padding: 0 9px !important; }
+      #baysContainer .turkish-license-plate, #deliveryAreaList .turkish-license-plate { min-height: 38px !important; }
+      #baysContainer .turkish-license-number, #deliveryAreaList .turkish-license-number { font-size: 17px !important; padding: 0 9px !important; }
     }
 
     /* Inputs */
@@ -774,6 +774,29 @@
     </div>
 
   </main>
+
+  <!-- Uygulama alt bilgisi ve geliştirici imzası -->
+  <footer class="w-full border-t border-slate-200 bg-white/95">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="text-center sm:text-left">
+        <div class="text-xs font-extrabold tracking-wide text-slate-800">ÇAVDARLI OTOMOTİV</div>
+        <div class="text-[11px] text-slate-500 font-medium">Yıkama Operasyonu <span class="mx-1 text-slate-300">•</span> Sürüm V45</div>
+      </div>
+      <div class="flex items-center gap-3 border-t sm:border-t-0 sm:border-l border-slate-200 pt-3 sm:pt-0 sm:pl-4">
+        <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 17-5-5 5-5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:400;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase;line-height:1.35;">Tasarım ve Yazılım Geliştirme</div>
+          <div style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.35;">Onur Akabik</div>
+        </div>
+      </div>
+      <div class="text-center sm:text-right">
+        <div class="text-[10px] text-slate-500">© 2026 Çavdarlı Otomotiv · Tüm hakları saklıdır.</div>
+        <div class="text-[9px] text-slate-400 mt-0.5">İzinsiz kopyalanamaz, çoğaltılamaz veya dağıtılamaz.</div>
+      </div>
+    </div>
+  </footer>
 
   <!-- Araç Ekleme & Düzenleme Modalı -->
   <div id="vehicleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
@@ -2559,7 +2582,7 @@
                     <strong class="text-white truncate">${escapeHtml(car.advisor || '-')}</strong>
                   </span>
                   <div class="shrink-0 flex items-center gap-1">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-[#EB0A1E]">${IS_PUBLIC_VIEW ? 'Yıkanıyor' : 'Yıkamada'}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${IS_PUBLIC_VIEW && isCurrentlyInScheduledBreak() ? 'bg-amber-500 text-slate-950' : 'bg-red-100 text-[#EB0A1E]'}">${IS_PUBLIC_VIEW ? (isCurrentlyInScheduledBreak() ? '⏸ MOLA • YIKAMA DURDU' : 'Yıkanıyor') : 'Yıkamada'}</span>
                     <button
                       type="button"
                       onclick="openEditVehicleModal('${escapeHtml(car.id)}', 'bay', ${bay.slotId})"
@@ -2962,14 +2985,13 @@
           listContainer.innerHTML = `<div class="p-8 text-center text-xs font-medium text-slate-400">Bugün henüz yıkaması tamamlanan araç bulunmuyor.</div>`;
         } else {
           listContainer.innerHTML = `
-            <div class="sticky top-0 z-10 grid grid-cols-[1.2fr_.8fr_.7fr_1fr] gap-2 px-3 py-2 bg-slate-100 text-[10px] font-extrabold text-slate-600 uppercase">
-              <span>Plaka</span><span>Kabul</span><span>Sıra</span><span>Yıkama bitiş</span>
+            <div class="sticky top-0 z-10 grid grid-cols-[1.2fr_.8fr_1fr] gap-2 px-3 py-2 bg-slate-100 text-[10px] font-extrabold text-slate-600 uppercase">
+              <span>Plaka</span><span>Kabul</span><span>Yıkama bitiş</span>
             </div>
-            ${dailyWashRecords.map(({car, completed}, index) => `
-              <div class="grid grid-cols-[1.2fr_.8fr_.7fr_1fr] items-center gap-2 px-3 py-3 border-b border-slate-100 text-xs">
-                <strong class="font-black text-slate-900 tracking-tight">${escapeHtml(formatPlate(car.plate || '-'))}</strong>
+            ${dailyWashRecords.map(({car, completed}) => `
+              <div class="grid grid-cols-[1.2fr_.8fr_1fr] items-center gap-2 px-3 py-3 border-b border-slate-100 text-xs">
+                <div class="min-w-0">${renderTurkishPlate(car.plate || '-')}</div>
                 <span class="font-semibold text-slate-600">${escapeHtml(timeOnly(car.acceptedAt || car.createdAt))}</span>
-                <span class="font-extrabold text-slate-700">${index + 1}.</span>
                 <strong class="font-bold text-emerald-700">${escapeHtml(timeOnly(completed))}</strong>
               </div>
             `).join('')}
