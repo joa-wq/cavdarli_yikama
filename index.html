@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V45</title>
+  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V46</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -449,7 +449,34 @@
       overflow: visible !important;
     }
 
-  </style>
+  
+    /* V46: footer compact layout + high contrast */
+    .app-footer { background:#f8fafc !important; color:#334155 !important; }
+    .app-footer-inner { padding-top:9px !important; padding-bottom:9px !important; }
+    .app-footer-company { color:#17212b !important; font-size:12px; font-weight:900; letter-spacing:.055em; line-height:1.25; }
+    .app-footer-product { color:#475569 !important; font-size:10px; font-weight:600; line-height:1.3; }
+    .app-footer-product span { color:#94a3b8; margin:0 3px; }
+    .app-footer-developer { border-left:1px solid #cbd5e1; padding-left:12px; }
+    .app-footer-mark { width:28px; height:28px; border-radius:7px; background:#e2e8f0; color:#334155; display:flex; align-items:center; justify-content:center; }
+    .app-footer-role { color:#64748b; font-size:9px; font-weight:500; letter-spacing:.035em; line-height:1.2; }
+    .app-footer-name { color:#0f172a; font-size:13px; font-weight:850; line-height:1.25; }
+    .app-footer-legal { color:#64748b; font-size:9px; line-height:1.35; }
+    @media (max-width:639px) {
+      .app-footer-inner { padding-top:7px !important; padding-bottom:7px !important; gap:5px !important; }
+      .app-footer-brand { width:100%; }
+      .app-footer-developer { border-left:0; border-top:1px solid #dbe2ea; padding:5px 0 0; justify-content:center; width:100%; }
+      .app-footer-mark { display:none; }
+      .app-footer-legal { width:100%; font-size:8px; }
+      .app-footer-legal div:last-child { display:none; }
+    }
+    /* V46: waiting-queue metadata hierarchy */
+    #tab-queue .queue-meta-advisor { color:#7dd3fc !important; font-size:11px !important; font-weight:650 !important; }
+    #tab-queue .queue-meta-advisor strong { color:#bae6fd !important; font-weight:850 !important; }
+    #tab-queue .queue-meta-delivery { color:#fbbf24 !important; font-size:11px !important; font-weight:900 !important; }
+    #tab-queue .queue-meta-washtype { color:#86efac !important; font-size:10px !important; font-weight:800 !important; }
+    #tab-queue .queue-meta-accepted { color:#94a3b8 !important; font-size:10px !important; font-weight:550 !important; }
+    #tab-queue .queue-meta-arrival { color:#c4b5fd !important; font-size:10px !important; font-weight:750 !important; }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -776,28 +803,27 @@
   </main>
 
   <!-- Uygulama alt bilgisi ve geliştirici imzası -->
-  <footer class="w-full border-t border-slate-200 bg-white/95">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="text-center sm:text-left">
-        <div class="text-xs font-extrabold tracking-wide text-slate-800">ÇAVDARLI OTOMOTİV</div>
-        <div class="text-[11px] text-slate-500 font-medium">Yıkama Operasyonu <span class="mx-1 text-slate-300">•</span> Sürüm V45</div>
+  <footer class="app-footer w-full border-t border-slate-300">
+    <div class="app-footer-inner max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
+      <div class="app-footer-brand text-center sm:text-left">
+        <div class="app-footer-company">ÇAVDARLI OTOMOTİV</div>
+        <div class="app-footer-product">Yıkama Operasyonu <span>•</span> Sürüm V46</div>
       </div>
-      <div class="flex items-center gap-3 border-t sm:border-t-0 sm:border-l border-slate-200 pt-3 sm:pt-0 sm:pl-4">
-        <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 17-5-5 5-5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+      <div class="app-footer-developer flex items-center gap-2 sm:gap-3">
+        <div class="app-footer-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 17-5-5 5-5M16 7l5 5-5 5M14 4l-4 16"/></svg>
         </div>
         <div>
-          <div style="font-size:10px;font-weight:400;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase;line-height:1.35;">Tasarım ve Yazılım Geliştirme</div>
-          <div style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.35;">Onur Akabik</div>
+          <div class="app-footer-role">Tasarım ve Yazılım Geliştirme</div>
+          <div class="app-footer-name">Onur Akabik</div>
         </div>
       </div>
-      <div class="text-center sm:text-right">
-        <div class="text-[10px] text-slate-500">© 2026 Çavdarlı Otomotiv · Tüm hakları saklıdır.</div>
-        <div class="text-[9px] text-slate-400 mt-0.5">İzinsiz kopyalanamaz, çoğaltılamaz veya dağıtılamaz.</div>
+      <div class="app-footer-legal text-center sm:text-right">
+        <div>© 2026 Çavdarlı Otomotiv · Tüm hakları saklıdır.</div>
+        <div>İzinsiz kopyalanamaz, çoğaltılamaz veya dağıtılamaz.</div>
       </div>
     </div>
   </footer>
-
   <!-- Araç Ekleme & Düzenleme Modalı -->
   <div id="vehicleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
@@ -2243,7 +2269,7 @@
     function getQueueMaterialSignature(waitSnapshot) {
       const queueFacts = (state.waitingQueue || []).map(car => {
         const risk = getDeliveryRiskInfo(car, waitSnapshot.get(String(car.id)) || 0);
-        return [car.id, normalizePriorityCategory(car.priorityCategory, car), car.washType || '', car.targetDate || '', car.targetTime || '', Boolean(car.waitingAtPlaza), Boolean(car.carryoverPriority), car.washQueueAt || car.acceptedAt || car.createdAt || '', risk.level].join('~');
+        return [car.id, normalizePriorityCategory(car.priorityCategory, car), car.washType || '', car.targetDate || '', car.targetTime || '', Boolean(car.waitingAtPlaza), Boolean(car.carryoverPriority), car.washQueueAt || car.acceptedAt || car.createdAt || '', Boolean(car.urgent), car.urgency || ''].join('~');
       }).sort();
       const bayFacts = (state.bays || []).map(b => `${b.slotId}:${b.vehicle?.id || 'empty'}:${b.vehicle?.washStartedAt || b.vehicle?.enteredBayAt || ''}`).sort();
       return JSON.stringify([queueFacts, bayFacts]);
@@ -2260,36 +2286,21 @@
       const materialSignature = getQueueMaterialSignature(waitSnapshot);
       if (state.manualOrderSignature && state.manualOrderSignature !== materialSignature) clearManualQueueOrder();
 
+      // Sıralama kararı saat ilerlemesine veya tahmini teslim riskinin değişmesine bağlı değildir.
+      // Önce operasyonel özel gruplar, sonra manuel tercih, en son kuyruğa giriş zamanı uygulanır.
+      const specialRank = car => {
+        const cat = normalizePriorityCategory(car.priorityCategory, car);
+        if (cat === 'Hasar') return 5;
+        if (isUrgentCar(car)) return 1;
+        if (isExpressCar(car) || cat === 'Express') return 2;
+        if (car.waitingAtPlaza || cat === 'Plazada Bekleyen') return 3;
+        return 4;
+      };
       state.waitingQueue.sort((a, b) => {
-        const catA = normalizePriorityCategory(a.priorityCategory, a);
-        const catB = normalizePriorityCategory(b.priorityCategory, b);
-        const hasarA = catA === 'Hasar';
-        const hasarB = catB === 'Hasar';
-        // Hasar her koşulda en altta kalır; Hemen Yıkansın, Express ve Plazada Bekleyen bunun dışındaki tüm grupların önündedir.
-        if (hasarA !== hasarB) return hasarA ? 1 : -1;
+        const groupA = specialRank(a);
+        const groupB = specialRank(b);
+        if (groupA !== groupB) return groupA - groupB;
 
-        // Özel operasyon öncelikleri teslimat saatinden bağımsızdır:
-        // 1) Hemen Yıkansın  2) Express  3) Plazada Bekleyen.
-        // Bu üç grubun kendi içindeki teslimat ve manuel sıralama kuralları aşağıda korunur.
-        const specialRank = car => {
-          if (isUrgentCar(car)) return 1;
-          if (isExpressCar(car) || normalizePriorityCategory(car.priorityCategory, car) === 'Express') return 2;
-          if (car.waitingAtPlaza || normalizePriorityCategory(car.priorityCategory, car) === 'Plazada Bekleyen') return 3;
-          return 4;
-        };
-        const specialA = specialRank(a);
-        const specialB = specialRank(b);
-        if (specialA !== specialB) return specialA - specialB;
-
-        const riskA = getDeliveryRiskInfo(a, waitSnapshot.get(String(a.id)) || 0);
-        const riskB = getDeliveryRiskInfo(b, waitSnapshot.get(String(b.id)) || 0);
-        // Teslimat zamanı bulunan araçlarda tahmini bitişe kalan pay daha az olan önce gelir.
-        // Bu kural yalnızca kritik araçlarla sınırlı değildir; normal durumdaki yakın teslimatlar da öne geçer.
-        if (riskA.deadline && riskB.deadline && riskA.slackMinutes !== riskB.slackMinutes) return riskA.slackMinutes - riskB.slackMinutes;
-        if (riskA.deadline && !riskB.deadline) return -1;
-        if (!riskA.deadline && riskB.deadline) return 1;
-
-        // Manuel sıra yalnızca teslimat önceliği aynı olan araçlar arasında geçerlidir.
         const manualA = Number.isFinite(a.manualOrder) ? a.manualOrder : Number.POSITIVE_INFINITY;
         const manualB = Number.isFinite(b.manualOrder) ? b.manualOrder : Number.POSITIVE_INFINITY;
         if (manualA !== manualB) return manualA - manualB;
@@ -2298,20 +2309,11 @@
         const carryB = b.carryoverPriority ? 0 : 1;
         if (carryA !== carryB) return carryA - carryB;
         if (carryA === 0) {
-          const orderA = Number.isFinite(a.carryoverOrder) ? a.carryoverOrder : 999999;
-          const orderB = Number.isFinite(b.carryoverOrder) ? b.carryoverOrder : 999999;
-          if (orderA !== orderB) return orderA - orderB;
+          const carryOrderA = Number.isFinite(a.carryoverOrder) ? a.carryoverOrder : 999999;
+          const carryOrderB = Number.isFinite(b.carryoverOrder) ? b.carryoverOrder : 999999;
+          if (carryOrderA !== carryOrderB) return carryOrderA - carryOrderB;
         }
 
-        const pA = getQueuePriorityTuple(a);
-        const pB = getQueuePriorityTuple(b);
-        for (let i = 0; i < pA.length; i++) if (pA[i] !== pB[i]) return pA[i] - pB[i];
-
-        const deadlineA = getDeliveryDeadlineInfo(a);
-        const deadlineB = getDeliveryDeadlineInfo(b);
-        if (deadlineA && deadlineB && deadlineA.timestamp !== deadlineB.timestamp) return deadlineA.timestamp - deadlineB.timestamp;
-        if (deadlineA && !deadlineB) return -1;
-        if (!deadlineA && deadlineB) return 1;
         const stampA = String(a.washQueueAt || a.acceptedAt || a.createdAt || '');
         const stampB = String(b.washQueueAt || b.acceptedAt || b.createdAt || '');
         const byArrival = stampA.localeCompare(stampB);
@@ -2334,13 +2336,18 @@
       if (currentIsDamage !== neighborIsDamage) {
         showToast('Hasar araçları normal bekleme grubunun dışına taşınamaz.', 'warning'); return;
       }
-      const waits = buildQueueWaitSnapshot();
-      const r1 = getDeliveryRiskInfo(currentCar, waits.get(String(currentCar.id)) || 0);
-      const r2 = getDeliveryRiskInfo(neighborCar, waits.get(String(neighborCar.id)) || 0);
-      const deliveryPriorityDiffers = Boolean(r1.deadline) !== Boolean(r2.deadline) || (r1.deadline && r2.deadline && Math.abs(r1.slackMinutes - r2.slackMinutes) > 0.01);
-      if (deliveryPriorityDiffers) {
-        showToast('Teslimat tahminine göre daha az zamanı kalan aracın önceliği manuel hareketle düşürülemez.', 'warning'); return;
+      const tier = car => {
+        const cat = normalizePriorityCategory(car.priorityCategory, car);
+        if (cat === 'Hasar') return 5;
+        if (isUrgentCar(car)) return 1;
+        if (isExpressCar(car) || cat === 'Express') return 2;
+        if (car.waitingAtPlaza || cat === 'Plazada Bekleyen') return 3;
+        return 4;
+      };
+      if (tier(currentCar) !== tier(neighborCar)) {
+        showToast('Manuel sıralama, özel öncelik gruplarının sınırlarını değiştiremez.', 'warning'); return;
       }
+      const waits = buildQueueWaitSnapshot();
       recordUndoSnapshot(`${currentCar.plate} manuel sıra ayarı`);
       state.waitingQueue.forEach((car, index) => { if (!Number.isFinite(car.manualOrder)) car.manualOrder = index * 10; });
       const order = currentCar.manualOrder;
@@ -2851,13 +2858,14 @@
                 </div>
 
                 <div class="flex items-center gap-2 text-xs text-slate-600 font-medium flex-wrap">
-                  <span>Danışman: <strong class="text-slate-800">${escapeHtml(car.advisor || '-')}</strong></span>
+                  <span class="queue-meta-advisor">Danışman: <strong>${escapeHtml(car.advisor || '-')}</strong></span>
                   ${car.washerName ? `<span>•</span><span>Yıkayan: <strong class="text-slate-800">${escapeHtml(car.washerName)}</strong></span>` : ''}
                   ${car.model ? `<span>•</span><span class="font-semibold text-slate-700">${escapeHtml(car.model)}</span>` : ''}
                   <span>•</span>
-                  <span class="font-bold text-slate-700">${escapeHtml(getShortWashType(car.washType))}</span>
-                  ${car.acceptedAt ? `<span>• Kabul: ${escapeHtml(formatQueueTimestamp(car.acceptedAt, true))}</span>` : ''}
-                  ${car.washQueueAt ? `<span>• Sıra: ${escapeHtml(formatQueueTimestamp(car.washQueueAt, false))}</span>` : ''}
+                  <span class="queue-meta-washtype">${escapeHtml(getShortWashType(car.washType))}</span>
+                  ${car.acceptedAt ? `<span class="queue-meta-accepted">• Kabul: ${escapeHtml(formatQueueTimestamp(car.acceptedAt, true))}</span>` : ''}
+                  ${car.washQueueAt ? `<span class="queue-meta-arrival">• Sıra: ${escapeHtml(formatQueueTimestamp(car.washQueueAt, false))}</span>` : ''}
+                  ${car.targetTime || car.targetDate ? `<span class="queue-meta-delivery">• Teslim: ${escapeHtml([car.targetDate ? formatDateForDisplay(car.targetDate) : "", car.targetTime || ""].filter(Boolean).join(" "))}</span>` : ''}
                 </div>
                 ${!IS_PUBLIC_VIEW ? `
                 <div class="queue-compact-meta flex items-center gap-1.5 flex-wrap">
