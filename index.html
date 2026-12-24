@@ -215,6 +215,44 @@
       #baysContainer .turkish-license-number, #deliveryAreaList .turkish-license-number { font-size: 17px !important; padding: 0 9px !important; }
     }
 
+    /* V46.1 — danışman mobil teslim listesinde plaka sütun taşmasını engelle */
+    @media (max-width: 767px) {
+      #deliveryAreaList .grid.grid-cols-\\[1\\.2fr_\\.8fr_1fr\\] {
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, .78fr) minmax(0, .92fr) !important;
+        column-gap: 6px !important;
+      }
+      #deliveryAreaList .grid.grid-cols-\\[1\\.2fr_\\.8fr_1fr\\] > div:first-child {
+        min-width: 0 !important;
+        width: 100% !important;
+        overflow: hidden !important;
+      }
+      #deliveryAreaList .turkish-license-plate {
+        display: flex !important;
+        width: max-content !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+      }
+      #deliveryAreaList .turkish-license-number {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+        font-size: clamp(12px, 2.7vw, 15px) !important;
+        padding: 0 5px !important;
+        letter-spacing: .025em !important;
+      }
+      #deliveryAreaList .turkish-license-country {
+        flex: 0 0 21px !important;
+        min-width: 21px !important;
+        padding: 0 2px !important;
+      }
+      #deliveryAreaList .grid.grid-cols-\\[1\\.2fr_\\.8fr_1fr\\] > span,
+      #deliveryAreaList .grid.grid-cols-\\[1\\.2fr_\\.8fr_1fr\\] > strong {
+        min-width: 0 !important;
+        white-space: nowrap !important;
+        font-size: 11px !important;
+      }
+    }
+
     /* Inputs */
     input:not([type="checkbox"]):not([type="radio"]), select, textarea {
       background-color: #0e141b !important;
