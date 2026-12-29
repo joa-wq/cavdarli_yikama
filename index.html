@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V46.3</title>
+  <title>Çavdarlı Otomotiv • Yıkama Operasyonu V46.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -909,7 +909,7 @@
     <div class="app-footer-inner max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
       <div class="app-footer-brand text-center sm:text-left">
         <div class="app-footer-company">ÇAVDARLI OTOMOTİV</div>
-        <div class="app-footer-product">Yıkama Operasyonu <span>•</span> Sürüm V46.3</div>
+        <div class="app-footer-product">Yıkama Operasyonu <span>•</span> Sürüm V46.4</div>
       </div>
       <div class="app-footer-developer flex items-center gap-2 sm:gap-3">
         <div class="app-footer-mark" aria-hidden="true">
@@ -1833,7 +1833,18 @@
       if (btn) { btn.textContent = 'Yönetici Girişi'; btn.onclick = cloudLogin; }
     }
 
+    function withCloudTimeout(promise, timeoutMs, operationName) {
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(operationName + ' zaman aşımına uğradı.')), timeoutMs);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
+
     async function initializeCloud() {
+      setCloudStatus('Bulut bağlantısı başlatılıyor…', 'neutral');
       if (!window.supabase?.createClient) {
         setCloudStatus('Bağlantı kütüphanesi yüklenemedi', 'bad');
         return;
@@ -1848,7 +1859,7 @@
         setPublicLiveState('CANLI YAYIN BAŞLATILIYOR…', 'neutral');
         setCloudStatus('Danışman ekranı hazırlanıyor…');
         try {
-          const found = await pullPublicBoardState();
+          const found = await withCloudTimeout(pullPublicBoardState(), 10000, 'Danışman ekranı bulut okuması');
           subscribePublicBoardChanges();
           if (!found) {
             setPublicLiveState('İLK VERİ BEKLENİYOR', 'neutral');
@@ -1864,11 +1875,17 @@
         }
         return;
       }
-      const { data } = await supabaseClient.auth.getSession();
-      if (data.session) {
-        await activateAdminCloud();
-      } else {
-        setCloudStatus('Yerel mod • yönetici girişi gerekli', 'neutral');
+      try {
+        const { data, error } = await withCloudTimeout(supabaseClient.auth.getSession(), 10000, 'Yönetici oturumu kontrolü');
+        if (error) throw error;
+        if (data?.session) {
+          await withCloudTimeout(activateAdminCloud(), 15000, 'Yönetici bulut aktivasyonu');
+        } else {
+          setCloudStatus('Yerel mod • yönetici girişi gerekli', 'neutral');
+        }
+      } catch (e) {
+        setCloudStatus('Bulut başlatılamadı • tekrar deneyin', 'bad');
+        console.error('Bulut başlatma hatası:', e);
       }
     }
 
@@ -4537,16 +4554,23 @@
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
-      populateAdvisorSelect();
-      if (!IS_PUBLIC_VIEW) {
-        rolloverPreviousDayVehicles(true);
-        autoPromoteDueScheduledVehicles(true);
+      setCloudStatus('Uygulama açıldı • bulut kontrol ediliyor…', 'neutral');
+      try {
+        populateAdvisorSelect();
+        if (!IS_PUBLIC_VIEW) {
+          rolloverPreviousDayVehicles(true);
+          autoPromoteDueScheduledVehicles(true);
+        }
+        sortWaitingQueue();
+        switchCategoryTab('bays');
+        renderAll();
+        updateUndoButtonUI();
+        updateLiveClock();
+      } catch (startupError) {
+        console.error('Arayüz başlangıç hatası:', startupError);
+        setCloudStatus('Arayüz hatası • bulut bağlantısı ayrıca deneniyor', 'bad');
       }
-      sortWaitingQueue();
-      switchCategoryTab('bays');
-      renderAll();
-      updateUndoButtonUI();
-      updateLiveClock();
+      // Bulut başlatma, arayüzdeki başka bir hatadan bağımsız olarak mutlaka denenir.
       await initializeCloud();
       setInterval(() => {
         updateLiveClock();
