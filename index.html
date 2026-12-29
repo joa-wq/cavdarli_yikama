@@ -514,50 +514,6 @@
     #tab-queue .queue-meta-washtype { color:#86efac !important; font-size:10px !important; font-weight:800 !important; }
     #tab-queue .queue-meta-accepted { color:#94a3b8 !important; font-size:10px !important; font-weight:550 !important; }
     #tab-queue .queue-meta-arrival { color:#c4b5fd !important; font-size:10px !important; font-weight:750 !important; }
-
-    /* V46.2: Yönetici ve danışman teslim listesi ortak tablo görünümü */
-    #deliveryAreaList { overflow-x:hidden; }
-    .delivery-record-header, .delivery-record-row {
-      display:grid;
-      grid-template-columns:minmax(112px,1.15fr) minmax(76px,.75fr) minmax(132px,1.15fr) minmax(132px,1.15fr) auto;
-      align-items:center; column-gap:10px; padding:10px 12px;
-    }
-    .delivery-record-header { position:sticky; top:0; z-index:10; background:#263443; color:#e5edf5; font-size:10px; font-weight:850; text-transform:uppercase; }
-    .delivery-record-row { min-height:64px; border-bottom:1px solid #33404c; background:#151f29; color:#dce5ee; font-size:11px; }
-    .delivery-record-plate { min-width:0; overflow:hidden; }
-    .delivery-record-plate .turkish-license-plate { max-width:100%; width:max-content; }
-    .delivery-record-plate .turkish-license-number { min-width:0; overflow:hidden; text-overflow:clip; font-size:clamp(12px,2.1vw,20px) !important; letter-spacing:.025em !important; }
-    .delivery-record-category { color:#a5d8c7; font-weight:800; overflow-wrap:anywhere; }
-    .delivery-record-accepted { color:#d4deea; font-weight:650; font-variant-numeric:tabular-nums; }
-    .delivery-record-completed { color:#86efac; font-weight:850; font-variant-numeric:tabular-nums; }
-    .delivery-record-actions { display:flex; gap:5px; flex-wrap:wrap; }
-    @media(max-width:700px) {
-      .delivery-record-header, .delivery-record-row {
-        grid-template-columns:minmax(92px,1.05fr) minmax(60px,.65fr) minmax(104px,1fr) minmax(104px,1fr);
-        column-gap:6px; padding:9px 7px;
-      }
-      .delivery-record-header { font-size:9px; }
-      .delivery-record-header span:last-child { display:none; }
-      .delivery-record-row { font-size:10px; }
-      .delivery-record-plate .turkish-license-number { font-size:clamp(10px,3vw,15px) !important; }
-      .delivery-record-actions { grid-column:1 / -1; justify-content:flex-end; }
-    }
-    @media(max-width:390px) {
-      .delivery-record-header, .delivery-record-row {
-        grid-template-columns:minmax(78px,.95fr) minmax(52px,.55fr) minmax(92px,1fr) minmax(92px,1fr);
-        column-gap:4px; padding-left:5px; padding-right:5px;
-      }
-      .delivery-record-header { font-size:8px; }
-      .delivery-record-plate .turkish-license-number { font-size:10px !important; }
-    }
-    /* Footer içindeki üç bölümün yatay hizasını tutarlı ve merkezli tut */
-    .app-footer-inner { justify-content:center !important; align-items:center !important; text-align:center !important; }
-    .app-footer-brand, .app-footer-developer, .app-footer-legal { text-align:center !important; align-items:center !important; }
-    .app-footer-developer { justify-content:center !important; }
-    @media(min-width:640px) {
-      .app-footer-inner { display:grid !important; grid-template-columns:1fr 1fr 1fr; }
-      .app-footer-developer { border-left:0; padding-left:0; }
-    }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -3056,62 +3012,110 @@
       const listContainer = document.getElementById('deliveryAreaList');
       if (!listContainer) return;
 
-      // Danışman ekranı gün boyunca tamamlanan tüm yıkamaları; yönetici ekranı
-      // ise teslim alanındaki aktif araçları aynı tablo düzeninde gösterir.
-      const isPublic = IS_PUBLIC_VIEW;
-      const sourceRecords = isPublic
-        ? (Array.isArray(state.washHistory) ? state.washHistory : [])
-        : [...state.deliveryAreaVehicles].sort((a, b) =>
-            Number(Boolean(b.carryoverPriority)) - Number(Boolean(a.carryoverPriority)) ||
-            (a.carryoverOrder ?? 999999) - (b.carryoverOrder ?? 999999)
-          );
-
-      const todayKey = getTodayISO();
-      const shiftStart = new Date(`${todayKey}T08:30:00`).getTime();
-      const shiftEnd = new Date(`${todayKey}T18:00:00`).getTime();
-      const records = isPublic
-        ? sourceRecords
-            .map(car => ({ car, completed: car.washCompletedAt || car.washedAt || car.completedAt || car.deliveredAt || '' }))
-            .filter(item => {
-              const stamp = item.completed ? new Date(item.completed).getTime() : NaN;
-              return Number.isFinite(stamp) && stamp >= shiftStart && stamp <= shiftEnd;
-            })
-            .sort((a,b) => new Date(a.completed).getTime() - new Date(b.completed).getTime())
-        : sourceRecords.map(car => ({ car, completed: car.washCompletedAt || car.washedAt || car.completedAt || car.deliveredAt || '' }));
-
-      if (!records.length) {
-        listContainer.innerHTML = `<div class="p-8 text-center text-xs font-medium text-slate-400">${isPublic ? 'Bugün henüz yıkaması tamamlanan araç bulunmuyor.' : 'Teslim alanında bekleyen araç bulunmuyor. Yıkaması tamamlanan araçlar otomatik buraya sıralanır.'}</div>`;
+      // Danışman ekranında teslim listesi, gün boyunca tamamlanan TÜM yıkama işlemlerini gösterir.
+      // 2 saatlik teslim alanı arşiv süresinden bağımsızdır; kayıtlar mesai boyunca görünür.
+      if (IS_PUBLIC_VIEW) {
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const shiftStart = new Date(`${todayKey}T08:30:00`).getTime();
+        const shiftEnd = new Date(`${todayKey}T18:00:00`).getTime();
+        const dailyWashRecords = (Array.isArray(state.washHistory) ? state.washHistory : [])
+          .map(car => ({ car, completed: car.washCompletedAt || car.washedAt || car.completedAt || car.deliveredAt || '' }))
+          .filter(item => {
+            const stamp = item.completed ? new Date(item.completed).getTime() : NaN;
+            return Number.isFinite(stamp) && stamp >= shiftStart && stamp <= shiftEnd;
+          })
+          .sort((a,b) => new Date(a.completed).getTime() - new Date(b.completed).getTime());
+        const timeOnly = value => value ? new Date(value).toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) : '-';
+        if (!dailyWashRecords.length) {
+          listContainer.innerHTML = `<div class="p-8 text-center text-xs font-medium text-slate-400">Bugün henüz yıkaması tamamlanan araç bulunmuyor.</div>`;
+        } else {
+          listContainer.innerHTML = `
+            <div class="sticky top-0 z-10 grid grid-cols-[1.2fr_.8fr_1fr] gap-2 px-3 py-2 bg-slate-100 text-[10px] font-extrabold text-slate-600 uppercase">
+              <span>Plaka</span><span>Kabul</span><span>Yıkama bitiş</span>
+            </div>
+            ${dailyWashRecords.map(({car, completed}) => `
+              <div class="grid grid-cols-[1.2fr_.8fr_1fr] items-center gap-2 px-3 py-3 border-b border-slate-100 text-xs">
+                <div class="min-w-0">${renderTurkishPlate(car.plate || '-')}</div>
+                <span class="font-semibold text-slate-600">${escapeHtml(timeOnly(car.acceptedAt || car.createdAt))}</span>
+                <strong class="font-bold text-emerald-700">${escapeHtml(timeOnly(completed))}</strong>
+              </div>
+            `).join('')}
+            <div class="px-3 py-2 bg-slate-50 text-[10px] font-bold text-slate-500">Bugün tamamlanan toplam yıkama: ${dailyWashRecords.length} • Mesai: 08:30–18:00</div>
+          `;
+        }
         return;
       }
 
-      const categoryLabel = car => {
-        const category = getDailyReportCategory(car);
-        return category || car.vehicleCondition || car.brandSegment || 'Diğer';
-      };
-      const renderRecordRow = ({car, completed}) => {
-        const accepted = car.acceptedAt || car.createdAt || car.acceptanceAt || '';
-        const category = categoryLabel(car);
-        return `
-          <div class="delivery-record-row">
-            <div class="delivery-record-plate">${renderTurkishPlate(car.plate || '-')}</div>
-            <span class="delivery-record-category">${escapeHtml(category)}</span>
-            <span class="delivery-record-accepted">${escapeHtml(accepted ? formatDateTimeForDisplay(accepted) : '-')}</span>
-            <strong class="delivery-record-completed">${escapeHtml(completed ? formatDateTimeForDisplay(completed) : '-')}</strong>
-            ${isPublic ? '' : `<div class="delivery-record-actions">
-              <button type="button" onclick="returnDeliveryCarToQueue('${escapeHtml(car.id)}')" title="Tekrar Yıkama Sırasına Al" class="px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Sıraya Geri Al</button>
-              <button type="button" onclick="deleteDeliveryAreaCar('${escapeHtml(car.id)}')" title="Teslim Alanından Sil" class="px-2 py-1.5 rounded-lg text-[10px] font-bold bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer">Sil</button>
-            </div>`}
-          </div>`;
-      };
+      if (count === 0) {
+        listContainer.innerHTML = `
+          <div class="p-8 text-center text-xs font-medium text-slate-400">
+            Teslim alanında bekleyen araç bulunmuyor. Yıkaması tamamlanan araçlar otomatik buraya sıralanır.
+          </div>
+        `;
+        return;
+      }
 
-      listContainer.innerHTML = `
-        <div class="delivery-record-header">
-          <span>Plaka</span><span>Kategori</span><span>Kabul tarihi / saati</span><span>Yıkama bitiş</span>${isPublic ? '' : '<span>İşlem</span>'}
-        </div>
-        ${records.map(renderRecordRow).join('')}
-        ${isPublic ? `<div class="px-3 py-2 bg-slate-50 text-[10px] font-bold text-slate-500">Bugün tamamlanan toplam yıkama: ${records.length} • Mesai: 08:30–18:00</div>` : ''}
-      `;
+      const deliverySorted = [...state.deliveryAreaVehicles].sort((a, b) =>
+        Number(Boolean(b.carryoverPriority)) - Number(Boolean(a.carryoverPriority)) ||
+        (a.carryoverOrder ?? 999999) - (b.carryoverOrder ?? 999999)
+      );
+      listContainer.innerHTML = deliverySorted
+        .map((car, index) => {
+          const isUrgent = isUrgentCar(car);
+          return `
+            <div class="p-3.5 hover:bg-emerald-50/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-600 text-white">
+                    ${IS_PUBLIC_VIEW ? 'TESLİM ALANINDA' : `#${index + 1} HAZIR`}
+                  </span>
+                  <span class="text-sm font-black text-slate-900 tracking-tight">${escapeHtml(car.plate)}</span>
+                  ${getPriorityCategoryBadge(car)}
+                  ${car.carryoverPriority ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-violet-100 text-violet-800 border border-violet-200">DÜNDEN DEVİR</span>' : ''}
+                  ${isUrgent ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white">ACİL</span>' : ''}
+                  ${car.waitingAtPlaza ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-700 text-white">PLAZADA BEKLİYOR</span>' : ''}
+                  ${car.washStartedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800">Başlangıç: ${escapeHtml(formatDateTimeForDisplay(car.washStartedAt))}</span>` : ''}
+                  ${car.washCompletedAt || car.washedAt ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">Yıkama Bitiş: ${escapeHtml(formatDateTimeForDisplay(car.washCompletedAt || car.washedAt))}</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-900">Teslim alanına giriş: ${escapeHtml(formatDateTimeForDisplay(car.deliveryAreaEnteredAt || car.washCompletedAt || car.washedAt))}</span>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs text-slate-600 font-medium flex-wrap">
+                  <span>Danışman: <strong class="text-slate-800">${escapeHtml(car.advisor || '-')}</strong></span>
+                  ${car.washerName ? `<span>•</span><span>Yıkayan: <strong class="text-slate-800">${escapeHtml(car.washerName)}</strong></span>` : ''}
+                  ${car.model ? `<span>•</span><span class="font-semibold text-slate-700">${escapeHtml(car.model)}</span>` : ''}
+                  <span>•</span>
+                  <span class="font-bold text-slate-700">${escapeHtml(getShortWashType(car.washType))}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onclick="returnDeliveryCarToQueue('${escapeHtml(car.id)}')"
+                  title="Tekrar Yıkama Sırasına Al"
+                  class="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  Sıraya Geri Al
+                </button>
+
+                <button
+                  type="button"
+                  onclick="deleteDeliveryAreaCar('${escapeHtml(car.id)}')"
+                  title="Teslim Alanından Sil"
+                  class="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
     }
+
+    const DELIVERY_AREA_RETENTION_MS = 2 * 60 * 60 * 1000;
+    let deliveryArchiveVisible = false;
 
     function archiveExpiredDeliveryVehicles() {
       if (!Array.isArray(state.deliveryArchive)) state.deliveryArchive = [];
